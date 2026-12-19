@@ -978,13 +978,15 @@
          Used everywhere: Chute, Joining Zone, Drag Proxy & Main Arena
       --------------------------------------------------------------- */
       function roundRectPath(ctx, x, y, w, h, r) {
-        const rr = Math.min(r, w / 2, h / 2);
+        const ww = Math.max(0, w);
+        const hh = Math.max(0, h);
+        const rr = Math.max(0, Math.min(r, ww / 2, hh / 2));
         ctx.beginPath();
         ctx.moveTo(x + rr, y);
-        ctx.arcTo(x + w, y, x + w, y + h, rr);
-        ctx.arcTo(x + w, y + h, x, y + h, rr);
-        ctx.arcTo(x, y + h, x, y, rr);
-        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.arcTo(x + ww, y, x + ww, y + hh, rr);
+        ctx.arcTo(x + ww, y + hh, x, y + hh, rr);
+        ctx.arcTo(x, y + hh, x, y, rr);
+        ctx.arcTo(x, y, x + ww, y, rr);
         ctx.closePath();
       }
 
@@ -1895,18 +1897,27 @@
             // Subtle row-backing pills for the 10-column hundred-grid
             const rows = Math.ceil(count / 10);
             for (let r = 0; r < rows; r += 1) {
-              const first = blocks[r * 10];
-              const lastIdx = Math.min(count - 1, r * 10 + 9);
-              const last = blocks[lastIdx];
-              const padX = first.size * 0.72;
-              const padY = first.size * 0.56;
-              const rowComplete = lastIdx - r * 10 === 9;
+              const firstIdx = r * 10;
+              const lastIdx = Math.min(count - 1, firstIdx + 9);
+              let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+              let maxSize = 0;
+              for (let i = firstIdx; i <= lastIdx; i += 1) {
+                const blk = blocks[i];
+                if (blk.x < minX) minX = blk.x;
+                if (blk.x > maxX) maxX = blk.x;
+                if (blk.y < minY) minY = blk.y;
+                if (blk.y > maxY) maxY = blk.y;
+                if (blk.size > maxSize) maxSize = blk.size;
+              }
+              const padX = maxSize * 0.72;
+              const padY = maxSize * 0.56;
+              const rowComplete = lastIdx - firstIdx === 9;
               roundRectPath(
                 ctx,
-                first.x - padX,
-                first.y - padY,
-                (last.x - first.x) + padX * 2,
-                padY * 2,
+                minX - padX,
+                minY - padY,
+                (maxX - minX) + padX * 2,
+                (maxY - minY) + padY * 2,
                 padY * 0.7
               );
               ctx.fillStyle = rowComplete
