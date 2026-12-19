@@ -1,0 +1,2689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Lookie Cubes — a playful magnetic skip-counting toy featuring the Joining Zone, tight polygon morphing, and counting up to 100 with friendly voice playback.">
+  <meta name="theme-color" content="#dff3ff">
+  <title>Lookie Cubes — Magnetic Skip Counting</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='10' width='56' height='44' rx='14' fill='%23ff6b6b' stroke='%239f2929' stroke-width='4'/%3E%3Crect x='10' y='15' width='44' height='10' rx='5' fill='%23ffffff' fill-opacity='0.34'/%3E%3Ccircle cx='23' cy='34' r='9.5' fill='%23fff' stroke='%231e2a44' stroke-width='2.6'/%3E%3Ccircle cx='41' cy='34' r='9.5' fill='%23fff' stroke='%231e2a44' stroke-width='2.6'/%3E%3Ccircle cx='25' cy='35' r='4.6' fill='%230f172a'/%3E%3Ccircle cx='43' cy='35' r='4.6' fill='%230f172a'/%3E%3Ccircle cx='26.5' cy='32.8' r='1.8' fill='%23fff'/%3E%3Ccircle cx='44.5' cy='32.8' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --font-toy: "Fredoka", "Nunito", ui-rounded, "SF Pro Rounded", "Segoe UI Rounded", system-ui, -apple-system, sans-serif;
+
+      /* Playroom palette */
+      --bg-sky: #dff3ff;
+      --bg-cream: #fff9ec;
+      --surface: #ffffff;
+      --surface-soft: #f2f8ff;
+      --ink: #1e2a44;
+      --ink-muted: #4b5d7d;
+      --border-soft: #cfe0f5;
+      --accent-blue: #2563eb;
+      --accent-blue-dark: #1d4ed8;
+      --accent-teal-dark: #0f766e;
+      --accent-gold: #ffb800;
+      --focus-ring: #1d4ed8;
+
+      --spring-fallback: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --spring-easing: linear(
+        0, 0.04, 0.16, 0.34, 0.56, 0.78, 0.96, 1.09, 1.16, 1.18,
+        1.15, 1.10, 1.04, 0.99, 0.96, 0.96, 0.98, 1.00, 1.01, 1.01, 1
+      );
+      --shadow-card: 0 10px 26px rgba(30, 42, 68, 0.09), 0 2px 6px rgba(30, 42, 68, 0.05);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: var(--font-toy);
+      background-color: var(--bg-sky);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+      scroll-padding-top: calc(5.5rem + env(safe-area-inset-top, 0px));
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      overflow-wrap: break-word;
+      background-color: var(--bg-sky);
+      background-image:
+        radial-gradient(circle at 14% 16%, rgba(255, 255, 255, 0.85) 0 120px, transparent 121px),
+        radial-gradient(circle at 86% 12%, rgba(255, 232, 163, 0.55) 0 140px, transparent 141px),
+        radial-gradient(rgba(59, 130, 246, 0.09) 2px, transparent 2px),
+        linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-cream) 100%);
+      background-size: auto, auto, 28px 28px, auto;
+      background-attachment: fixed;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    .sr-only {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* =============================================
+       Minimal Top Bar (Live Banner + Peel/Reset/Sound)
+       ============================================= */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 2px solid rgba(207, 224, 245, 0.92);
+      padding: 0.55rem clamp(0.7rem, 2.5vw, 1.35rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 0.9rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-inline-size: 0;
+    }
+
+    .brand-icon {
+      inline-size: 2.1rem;
+      block-size: 2.1rem;
+      flex: none;
+      filter: drop-shadow(0 2px 0 rgba(30, 42, 68, 0.14));
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    /* Live Number / Word / Shape Banner right in the minimal top bar */
+    .live-banner {
+      flex: 1 1 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 0.2rem;
+      min-inline-size: 0;
+    }
+
+    .readout-main {
+      margin: 0;
+      font-size: clamp(1.22rem, 3.3vw, 1.95rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0.12em 0.24em;
+    }
+
+    .readout-num { color: var(--accent-blue-dark); }
+    .readout-dash,
+    .readout-dot { color: #94a3b8; font-weight: 700; }
+    .readout-word { color: var(--ink); text-transform: uppercase; }
+    .readout-shape {
+      color: var(--accent-teal-dark);
+      text-transform: uppercase;
+      font-size: 0.78em;
+      background: #ccfbf1;
+      border: 2px solid #5eead4;
+      border-radius: 999px;
+      padding: 0.06em 0.44em;
+      vertical-align: middle;
+    }
+
+    .readout-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .progress-pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.24rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .pip {
+      inline-size: 0.64rem;
+      block-size: 0.64rem;
+      border-radius: 999px;
+      background: #e2e8f0;
+      border: 1.5px solid #cbd5e1;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.25s var(--spring-fallback);
+    }
+
+    .pip.is-filled {
+      background: var(--pip-color, var(--accent-blue));
+      border-color: var(--pip-border, var(--accent-blue-dark));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .pip.is-filled {
+        transition-timing-function: var(--spring-easing);
+        transform: scale(1.2);
+      }
+      .readout-main.pop {
+        animation: readoutPop 0.32s var(--spring-fallback);
+        animation-timing-function: var(--spring-easing);
+      }
+    }
+
+    @keyframes readoutPop {
+      0% { transform: scale(0.92); }
+      55% { transform: scale(1.07); }
+      100% { transform: scale(1); }
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      justify-content: center;
+    }
+
+    .tool-btn {
+      appearance: none;
+      font: inherit;
+      font-weight: 800;
+      font-size: 0.86rem;
+      line-height: 1;
+      color: var(--ink);
+      background: var(--surface);
+      border: 2.5px solid var(--border-soft);
+      border-radius: 999px;
+      min-inline-size: 44px;
+      min-block-size: 42px;
+      padding: 0.42rem 0.72rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      box-shadow: 0 3px 0 rgba(30, 42, 68, 0.1);
+      user-select: none;
+    }
+
+    .tool-btn:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      .tool-btn:hover:not(:disabled) {
+        background: var(--surface-soft);
+        border-color: #93b8eb;
+      }
+    }
+
+    .tool-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(30, 42, 68, 0.12);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .peel-btn {
+      background: #eff6ff;
+      color: #1e40af;
+      border-color: #93c5fd;
+    }
+
+    .reset-btn {
+      background: #fffbeb;
+      color: #78350f;
+      border-color: #fcd34d;
+    }
+
+    .sound-btn[aria-pressed="true"] {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #10b981;
+      box-shadow: 0 3px 0 rgba(16, 185, 129, 0.32);
+    }
+
+    .sound-btn[aria-pressed="false"] {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #f87171;
+      box-shadow: 0 3px 0 rgba(239, 68, 68, 0.24);
+    }
+
+    .btn-icon {
+      inline-size: 1.05rem;
+      block-size: 1.05rem;
+      flex: none;
+    }
+
+    @media (max-width: 720px) {
+      .top-bar { justify-content: center; }
+      .live-banner { order: 3; flex-basis: 100%; }
+    }
+
+    /* =============================================
+       Main Play Stage & Workspace Grid
+       ============================================= */
+    .play-stage {
+      container: stage / inline-size;
+      inline-size: min(100% - 1.25rem, 1260px);
+      margin-inline: auto;
+      padding-block: clamp(0.6rem, 1.8vw, 1rem);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    /* Celebratory phase strip (only visible during party / finale / peel / done) */
+    .phase-banner {
+      display: none;
+      align-self: center;
+      padding: 0.28rem 1rem;
+      border-radius: 999px;
+      font-size: clamp(0.86rem, 2vw, 1rem);
+      font-weight: 800;
+      border: 2px solid transparent;
+      text-align: center;
+    }
+
+    .phase-banner[data-phase="party"] {
+      display: inline-flex;
+      color: #7c2d12;
+      background: linear-gradient(90deg, #fef08a, #fed7aa, #fbcfe8);
+      border-color: #f59e0b;
+    }
+
+    .phase-banner[data-phase="finale"] {
+      display: inline-flex;
+      color: #581c87;
+      background: linear-gradient(90deg, #fef08a, #a7f3d0, #bae6fd, #f5d0fe);
+      border-color: #9333ea;
+    }
+
+    .phase-banner[data-phase="peeling"] {
+      display: inline-flex;
+      color: #1e3a8a;
+      background: #dbeafe;
+      border-color: #60a5fa;
+    }
+
+    .phase-banner[data-phase="done"] {
+      display: inline-flex;
+      color: #065f46;
+      background: #d1fae5;
+      border-color: #34d399;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(0.7rem, 2vw, 1.1rem);
+      align-items: stretch;
+      flex: 1;
+    }
+
+    .arena-panel { order: 1; }
+    .side-column {
+      order: 2;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.65rem, 1.8vw, 0.95rem);
+    }
+
+    @container stage (inline-size >= 760px) {
+      .workspace-grid {
+        grid-template-columns: minmax(272px, 312px) 1fr;
+      }
+      .side-column { order: 1; }
+      .arena-panel { order: 2; }
+    }
+
+    .panel {
+      border-radius: 1.65rem;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--ink);
+    }
+
+    .meta-pill {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--ink-muted);
+      background: #e8f1ff;
+      border: 1.5px solid #c5dbfa;
+      border-radius: 999px;
+      padding: 0.14rem 0.56rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =============================================
+       Main Arena (Unified DPR Canvas)
+       ============================================= */
+    .arena-panel {
+      background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f1f7ff 70%, #e6f2ff 100%);
+      border: 3px solid var(--border-soft);
+      padding: clamp(0.65rem, 1.8vw, 0.95rem);
+      min-block-size: clamp(340px, 56dvh, 520px);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .arena-panel.is-drop-candidate {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.14), var(--shadow-card);
+    }
+
+    .arena-panel.is-magnetized {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.24), var(--shadow-card);
+    }
+
+    .arena-stage {
+      position: relative;
+      flex: 1;
+      inline-size: 100%;
+      min-block-size: clamp(290px, 48dvh, 460px);
+      border-radius: 1.2rem;
+      background-image: radial-gradient(rgba(37, 99, 235, 0.08) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      overflow: hidden;
+    }
+
+    #arena-canvas {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      display: block;
+    }
+
+    .arena-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 1rem;
+      text-align: center;
+      color: var(--ink-muted);
+      font-weight: 700;
+      font-size: clamp(0.92rem, 2vw, 1.06rem);
+      pointer-events: none;
+    }
+
+    .arena-empty[hidden] { display: none; }
+
+    /* =============================================
+       Joining Zone (Single Source of Truth for stepSize)
+       ============================================= */
+    .joining-zone {
+      background: linear-gradient(180deg, #fffdf5 0%, #fef3c7 100%);
+      border: 3px dashed #f59e0b;
+      padding: 0.85rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .joining-zone.is-drop-candidate {
+      border-color: #d97706;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2), var(--shadow-card);
+    }
+
+    .joining-zone.is-magnetized {
+      border-style: solid;
+      border-color: #b45309;
+      background: linear-gradient(180deg, #fef9c3 0%, #fde68a 100%);
+      box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.32), var(--shadow-card);
+    }
+
+    .zone-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 2.6rem;
+      padding: 0.16rem 0.58rem;
+      border-radius: 999px;
+      background: #f59e0b;
+      color: #451a03;
+      border: 2px solid #b45309;
+      font-size: 0.86rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 0 rgba(180, 83, 9, 0.28);
+    }
+
+    .zone-badge[data-empty="true"] {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fbbf24;
+      box-shadow: none;
+    }
+
+    .zone-bay {
+      min-block-size: 98px;
+      border-radius: 1.1rem;
+      background: rgba(255, 255, 255, 0.78);
+      border: 2px solid rgba(245, 158, 11, 0.45);
+      padding: 0.65rem 0.45rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.38rem;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .zone-placeholder {
+      margin: 0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #92400e;
+      text-wrap: pretty;
+      line-height: 1.3;
+    }
+
+    .zone-active-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #065f46;
+      background: #d1fae5;
+      border: 1.5px solid #34d399;
+      border-radius: 999px;
+      padding: 0.1rem 0.52rem;
+    }
+
+    .zone-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      margin-top: 0.55rem;
+    }
+
+    .zone-btn {
+      appearance: none;
+      font: inherit;
+      font-weight: 800;
+      font-size: 0.8rem;
+      line-height: 1;
+      border-radius: 999px;
+      min-block-size: 38px;
+      padding: 0.4rem 0.78rem;
+      cursor: pointer;
+      border: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+    }
+
+    .zone-btn:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .zone-add-btn {
+      background: #ffffff;
+      color: #92400e;
+      border-color: #f59e0b;
+      box-shadow: 0 2px 0 rgba(245, 158, 11, 0.25);
+    }
+
+    .zone-clear-btn {
+      background: #fff1f2;
+      color: #9f1239;
+      border-color: #fb7185;
+      box-shadow: 0 2px 0 rgba(244, 63, 94, 0.2);
+    }
+
+    @media (hover: hover) {
+      .zone-add-btn:hover:not(:disabled) { background: #fef3c7; }
+      .zone-clear-btn:hover:not(:disabled) { background: #ffe4e6; }
+    }
+
+    .zone-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* =============================================
+       Chute Panel (Dispenses stepSize rod via Canvas)
+       ============================================= */
+    .chute-panel {
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+      border: 3px solid #93c5fd;
+      padding: 0.8rem 0.85rem 0.85rem;
+      gap: 0.45rem;
+    }
+
+    .chute-step-badge {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #1e3a8a;
+      background: #fef08a;
+      border: 2px solid #eab308;
+      border-radius: 999px;
+      padding: 0.1rem 0.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chute-step-badge[hidden] { display: none; }
+
+    .chute-mouth {
+      inline-size: 100%;
+      min-block-size: 106px;
+      border-radius: 1.15rem;
+      background: radial-gradient(circle at 50% 0%, #e0f2fe 0%, #bfdbfe 100%);
+      border: 2.5px solid #60a5fa;
+      box-shadow: inset 0 6px 14px rgba(30, 64, 175, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.55rem 0.35rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chute-hint {
+      margin: 0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #1e40af;
+      text-align: center;
+      line-height: 1.28;
+    }
+
+    .chute-status {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .rod-btn {
+      cursor: grab;
+      touch-action: none;
+      outline: none;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-inline-size: 100%;
+    }
+
+    .rod-btn canvas {
+      display: block;
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+
+    .rod-btn:focus-visible {
+      outline: 3.5px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .rod-btn.is-dragging-source {
+      opacity: 0.25;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .chute-mouth .rod-btn:not(.is-dragging-source) canvas {
+        animation: chuteBob 2.4s ease-in-out infinite;
+      }
+      @media (hover: hover) {
+        .rod-btn:not(.is-dragging-source):hover canvas {
+          transform: scale(1.05);
+        }
+      }
+    }
+
+    @keyframes chuteBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    /* Viewport-fixed drag proxy canvas */
+    .drag-proxy {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 12px 18px rgba(30, 42, 68, 0.24));
+    }
+
+    .spark {
+      position: fixed;
+      inline-size: 9px;
+      block-size: 9px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 55;
+      animation: sparkFly 0.42s ease-out forwards;
+    }
+
+    @keyframes sparkFly {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+
+    @media (forced-colors: active) {
+      .tool-btn, .zone-btn {
+        border: 2px solid ButtonText;
+        color: ButtonText;
+        background: ButtonFace;
+      }
+      .tool-btn[aria-pressed="true"] {
+        background: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <header class="top-bar">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="4" y="10" width="56" height="44" rx="14" fill="#ff6b6b" stroke="#9f2929" stroke-width="4"/>
+        <rect x="10" y="15" width="44" height="10" rx="5" fill="#ffffff" fill-opacity="0.34"/>
+        <circle cx="23" cy="34" r="9.5" fill="#ffffff" stroke="#1e2a44" stroke-width="2.6"/>
+        <circle cx="41" cy="34" r="9.5" fill="#ffffff" stroke="#1e2a44" stroke-width="2.6"/>
+        <circle cx="25" cy="35" r="4.6" fill="#0f172a"/>
+        <circle cx="43" cy="35" r="4.6" fill="#0f172a"/>
+        <circle cx="26.5" cy="32.8" r="1.8" fill="#ffffff"/>
+        <circle cx="44.5" cy="32.8" r="1.8" fill="#ffffff"/>
+      </svg>
+      <h1 class="brand-title">Lookie Cubes</h1>
+    </div>
+
+    <!-- Live Number / Word / Shape Banner -->
+    <div class="live-banner" aria-label="Counting and shape readout">
+      <h2 class="readout-main" id="readout-main" aria-live="polite">
+        <span class="readout-num" id="readout-num">0</span>
+        <span class="readout-dash" aria-hidden="true">—</span>
+        <span class="readout-word" id="readout-word">READY!</span>
+        <span class="readout-dot" id="readout-dot" aria-hidden="true" hidden>•</span>
+        <span class="readout-shape" id="readout-shape" hidden></span>
+      </h2>
+      <div class="readout-sub">
+        <span id="block-counter">0 of 100 blocks</span>
+        <ul class="progress-pips" id="progress-pips" aria-hidden="true"></ul>
+      </div>
+    </div>
+
+    <!-- Minimal Arena Action Controls (Peel / Reset / Sound) -->
+    <div role="toolbar" focusgroup="toolbar wrap" aria-label="Arena controls" class="toolbar" id="main-toolbar">
+      <button type="button" class="tool-btn peel-btn" id="peel-btn" aria-label="Peel blocks down to zero" title="Count back down" disabled>
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14"/>
+          <path d="m19 12-7 7-7-7"/>
+        </svg>
+        <span>Peel</span>
+      </button>
+
+      <button type="button" class="tool-btn reset-btn" id="reset-btn" aria-label="Reset arena" title="Reset arena to 0">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        <span>Reset</span>
+      </button>
+
+      <button type="button" class="tool-btn sound-btn" id="sound-btn" aria-pressed="true" aria-label="Sound" title="Toggle sound">
+        <svg class="btn-icon" id="sound-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M19 5a9 9 0 0 1 0 14"/>
+        </svg>
+        <svg class="btn-icon" id="sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+        <span id="sound-label">On</span>
+      </button>
+    </div>
+  </header>
+
+  <p role="status" class="sr-only" id="toolbar-status"></p>
+
+  <main class="play-stage" id="play-stage">
+    <div class="phase-banner" id="phase-banner" aria-live="polite"></div>
+
+    <div class="workspace-grid">
+      <!-- Side Control Column: Joining Zone sits directly between Chute and Main Arena -->
+      <div class="side-column">
+        <section class="panel joining-zone" id="joining-zone" aria-label="Joining Zone custom rod builder">
+          <div class="panel-header">
+            <h3 class="panel-title">
+              <span aria-hidden="true">🧲</span>
+              <span>Joining Zone</span>
+            </h3>
+            <span class="zone-badge" id="zone-badge" data-empty="true">Empty</span>
+          </div>
+
+          <div class="zone-bay" id="zone-bay">
+            <p class="zone-placeholder">
+              Drag cubes here to fuse a custom rod, then drag it into the Main Arena!
+            </p>
+          </div>
+
+          <div class="zone-actions">
+            <button type="button" class="zone-btn zone-add-btn" id="zone-add-btn" title="Add 1 cube to Joining Zone">
+              +1 Cube
+            </button>
+            <button type="button" class="zone-btn zone-clear-btn" id="clear-zone-btn" title="Reset step size back to 1">
+              Reset to 1
+            </button>
+          </div>
+        </section>
+
+        <section class="panel chute-panel" id="chute-panel" aria-label="Magnetic block dispenser chute">
+          <div class="panel-header">
+            <h3 class="panel-title">
+              <span aria-hidden="true">🚀</span>
+              <span>Chute</span>
+            </h3>
+            <span class="chute-step-badge" id="chute-step-badge" hidden>×2</span>
+          </div>
+          <div class="chute-mouth" id="chute-mouth"></div>
+          <p class="chute-hint" id="chute-hint">Tap to add to Arena, or drag to Joining Zone!</p>
+        </section>
+      </div>
+
+      <!-- Main Arena: Tight Edge-to-Edge Polygons (1-10) & Hundred-Grid (11-100) -->
+      <section class="panel arena-panel" id="arena-panel" aria-label="Main play arena">
+        <div class="panel-header">
+          <h3 class="panel-title">
+            <span aria-hidden="true">✨</span>
+            <span>Main Arena</span>
+          </h3>
+          <span class="meta-pill" id="arena-mode-label">Ready</span>
+        </div>
+
+        <div class="arena-stage" id="arena-stage">
+          <canvas id="arena-canvas" aria-hidden="true"></canvas>
+          <div class="arena-empty" id="arena-empty">
+            <span>Tap the Chute cube or drop a rod here!</span>
+            <span style="font-size:0.84em; opacity:0.85;">Watch 1–10 pack tightly into polygons, then grow to 100!</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ---------------------------------------------------------------
+         Constants, Palette & Pure Helpers
+      --------------------------------------------------------------- */
+      const MAX_BLOCKS = 100;
+      const MAX_ZONE = 10;
+
+      const SHAPE_NAMES = {
+        1: "DOT",
+        2: "LINE",
+        3: "TRIANGLE",
+        4: "SQUARE",
+        5: "PENTAGON",
+        6: "HEXAGON",
+        7: "HEPTAGON",
+        8: "OCTAGON",
+        9: "NONAGON",
+        10: "DECAGON",
+      };
+
+      const POLYGON_START_ANGLES = {
+        3: -Math.PI / 2,
+        5: -Math.PI / 2,
+        6: 0,
+        7: -Math.PI / 2,
+        8: -Math.PI / 8,
+        9: -Math.PI / 2,
+        10: -Math.PI / 10,
+      };
+
+      const ROD_PALETTE = [
+        { bg: "#ff6b6b", top: "#ff8c8c", shade: "#d64545", edge: "#8f2020" },
+        { bg: "#ff9f43", top: "#ffb970", shade: "#d97706", edge: "#8a4304" },
+        { bg: "#ffd43b", top: "#ffe375", shade: "#d99b00", edge: "#8a5e00" },
+        { bg: "#51cf66", top: "#7ae08c", shade: "#2f9e44", edge: "#176326" },
+        { bg: "#20c997", top: "#53dbb2", shade: "#0ca678", edge: "#066346" },
+        { bg: "#38bdf8", top: "#71d2fc", shade: "#0284c7", edge: "#075078" },
+        { bg: "#5c7cfa", top: "#829cfb", shade: "#3b5bdb", edge: "#1e3282" },
+        { bg: "#9775fa", top: "#b59bfc", shade: "#7048e8", edge: "#402196" },
+        { bg: "#f06595", top: "#f58db1", shade: "#c2255c", edge: "#7a143a" },
+        { bg: "#ff8787", top: "#ffa8a8", shade: "#e03131", edge: "#8c1616" },
+      ];
+
+      const ONES = [
+        "", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+        "seventeen", "eighteen", "nineteen",
+      ];
+      const TENS = [
+        "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+      ];
+
+      function numberToWords(n) {
+        if (n === 0) return "zero";
+        if (n < 20) return ONES[n];
+        if (n < 100) {
+          const t = TENS[Math.floor(n / 10)];
+          const o = ONES[n % 10];
+          return o ? `${t} ${o}` : t;
+        }
+        return "one hundred";
+      }
+
+      function getShapeTag(count) {
+        if (count >= 1 && count <= 10) return SHAPE_NAMES[count];
+        if (count === 100) return "FULL HUNDRED!";
+        if (count > 10 && count % 10 === 0) return `${count / 10} TENS`;
+        if (count > 10) return "HUNDRED GRID";
+        return "";
+      }
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const prefersReducedMotion = () =>
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ---------------------------------------------------------------
+         Unified Canvas Helper: drawMagneticCube(ctx, opts)
+         Used everywhere: Chute, Joining Zone, Drag Proxy & Main Arena
+      --------------------------------------------------------------- */
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawMagneticCube(ctx, opts) {
+        const {
+          x = 0,
+          y = 0,
+          size = 48,
+          count = 1,
+          color = ROD_PALETTE[0],
+          scale = 1,
+          rotation = 0,
+          highlight = false,
+          highlightLabel = null,
+          showBadge = false,
+          badgeText = null,
+          dancing = false,
+          lookX = 0,
+          lookY = 0,
+          alpha = 1,
+        } = opts;
+
+        const bodyW = size * count;
+        const bodyH = size;
+        const capW = Math.max(4.5, size * 0.14);
+        const capH = Math.max(9, size * 0.54);
+        const capOverlap = Math.max(2, capW * 0.35);
+        const radius = Math.min(size * 0.24, 13);
+        const bevelDepth = Math.max(2.5, size * 0.085);
+        const strokeW = Math.max(1.8, size * 0.062);
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.translate(x, y);
+        if (rotation) ctx.rotate(rotation);
+        if (scale !== 1) ctx.scale(scale, scale);
+
+        const left = -bodyW / 2;
+        const top = -bodyH / 2;
+
+        // Golden aura behind every 10th milestone cube
+        if (highlight) {
+          ctx.save();
+          ctx.shadowColor = "rgba(251, 191, 36, 0.85)";
+          ctx.shadowBlur = Math.max(8, size * 0.35);
+          roundRectPath(ctx, left - 2, top - 2, bodyW + 4, bodyH + bevelDepth + 3, radius + 2);
+          ctx.fillStyle = "rgba(254, 240, 138, 0.55)";
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // --- Curved Left Magnetic End-Cap (South / Blue) ---
+        const lCapX = left - capW + capOverlap;
+        const lCapY = -capH / 2;
+        const lGrad = ctx.createLinearGradient(0, lCapY, 0, lCapY + capH);
+        lGrad.addColorStop(0, "#93c5fd");
+        lGrad.addColorStop(0.55, "#3b82f6");
+        lGrad.addColorStop(1, "#1d4ed8");
+        roundRectPath(ctx, lCapX, lCapY, capW, capH, capW * 0.58);
+        ctx.fillStyle = lGrad;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.4, strokeW * 0.78);
+        ctx.strokeStyle = "#1e3a8a";
+        ctx.stroke();
+
+        // Blue cap specular glint
+        roundRectPath(ctx, lCapX + capW * 0.22, lCapY + capH * 0.16, capW * 0.26, capH * 0.4, 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.fill();
+
+        // --- Curved Right Magnetic End-Cap (North / Red) ---
+        const rCapX = left + bodyW - capOverlap;
+        const rCapY = -capH / 2;
+        const rGrad = ctx.createLinearGradient(0, rCapY, 0, rCapY + capH);
+        rGrad.addColorStop(0, "#fca5a5");
+        rGrad.addColorStop(0.55, "#ef4444");
+        rGrad.addColorStop(1, "#b91c1c");
+        roundRectPath(ctx, rCapX, rCapY, capW, capH, capW * 0.58);
+        ctx.fillStyle = rGrad;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.4, strokeW * 0.78);
+        ctx.strokeStyle = "#7f1d1d";
+        ctx.stroke();
+
+        // Red cap specular glint
+        roundRectPath(ctx, rCapX + capW * 0.46, rCapY + capH * 0.16, capW * 0.26, capH * 0.4, 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
+        ctx.fill();
+
+        // --- 3D Bottom Bevel Lip ---
+        roundRectPath(ctx, left, top + bevelDepth, bodyW, bodyH, radius);
+        ctx.fillStyle = highlight ? "#b45309" : color.shade;
+        ctx.fill();
+
+        // --- Main Toy Body with Glossy Bevel Gradient ---
+        roundRectPath(ctx, left, top, bodyW, bodyH, radius);
+        const bodyGrad = ctx.createLinearGradient(0, top, 0, top + bodyH);
+        bodyGrad.addColorStop(0, color.top || color.bg);
+        bodyGrad.addColorStop(0.52, color.bg);
+        bodyGrad.addColorStop(1, color.shade);
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+
+        // Clip internal details to rounded body
+        ctx.save();
+        roundRectPath(ctx, left, top, bodyW, bodyH, radius);
+        ctx.clip();
+
+        // Embossed fused-segment seams & toy dimples for multi-cube rods
+        if (count > 1) {
+          for (let i = 1; i < count; i += 1) {
+            const sx = left + i * size;
+            ctx.fillStyle = "rgba(30, 42, 68, 0.18)";
+            ctx.fillRect(sx - 1, top, 2, bodyH);
+            ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+            ctx.fillRect(sx + 1, top, 1.5, bodyH);
+          }
+          for (let i = 0; i < count; i += 1) {
+            const cxSeg = left + i * size + size / 2;
+            const dSize = size * 0.28;
+            roundRectPath(ctx, cxSeg - dSize / 2, -dSize / 2, dSize, dSize, dSize * 0.28);
+            ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+            ctx.fill();
+          }
+        }
+
+        // Top glossy specular highlight pill
+        const glossH = Math.max(4, bodyH * 0.25);
+        roundRectPath(ctx, left + size * 0.12, top + size * 0.09, bodyW - size * 0.24, glossH, glossH / 2);
+        const glossGrad = ctx.createLinearGradient(0, top, 0, top + glossH + size * 0.09);
+        glossGrad.addColorStop(0, "rgba(255, 255, 255, 0.56)");
+        glossGrad.addColorStop(1, "rgba(255, 255, 255, 0.06)");
+        ctx.fillStyle = glossGrad;
+        ctx.fill();
+
+        ctx.restore();
+
+        // Bold outer outline stroke
+        roundRectPath(ctx, left, top, bodyW, bodyH, radius);
+        ctx.lineWidth = strokeW;
+        ctx.strokeStyle = highlight ? "#b45309" : color.edge;
+        ctx.stroke();
+
+        // --- Larger Expressive Lookie Eyes ---
+        const eyeR = Math.max(4.0, size * 0.195);
+        const eyeGap = Math.max(1.5, eyeR * 0.28);
+        const eyeY = size * 0.04;
+        const eyeCenters = [-(eyeR + eyeGap / 2), eyeR + eyeGap / 2];
+
+        for (const ex of eyeCenters) {
+          if (dancing) {
+            ctx.beginPath();
+            ctx.arc(ex, eyeY + eyeR * 0.22, eyeR * 0.68, Math.PI * 1.12, Math.PI * 1.88, false);
+            ctx.lineWidth = Math.max(2, size * 0.075);
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "#1e2a44";
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(ex, eyeY, eyeR, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.lineWidth = Math.max(1.3, size * 0.046);
+            ctx.strokeStyle = "#1e2a44";
+            ctx.stroke();
+
+            const pupilR = eyeR * 0.56;
+            const maxGaze = eyeR * 0.24;
+            const px = ex + Math.max(-1, Math.min(1, lookX)) * maxGaze;
+            const py = eyeY + Math.max(-1, Math.min(1, lookY)) * maxGaze;
+
+            ctx.beginPath();
+            ctx.arc(px, py, pupilR, 0, Math.PI * 2);
+            ctx.fillStyle = "#0f172a";
+            ctx.fill();
+
+            // Primary bright catchlight
+            ctx.beginPath();
+            ctx.arc(px + pupilR * 0.34, py - pupilR * 0.34, Math.max(1.0, pupilR * 0.34), 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+          }
+        }
+
+        // --- Milestone Number Pill (for 10, 20, ..., 100 in grid) ---
+        if (highlight && highlightLabel) {
+          const fs = Math.max(9, Math.min(12, size * 0.36));
+          ctx.font = `900 ${fs}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-toy") || "system-ui"}`;
+          const tw = ctx.measureText(highlightLabel).width;
+          const pw = Math.max(tw + 7, fs * 1.4);
+          const ph = fs + 4;
+          const bx = -pw / 2;
+          const by = bodyH / 2 - ph * 0.45;
+          roundRectPath(ctx, bx, by, pw, ph, ph / 2);
+          ctx.fillStyle = "#fef08a";
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = "#b45309";
+          ctx.stroke();
+          ctx.fillStyle = "#78350f";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(highlightLabel, 0, by + ph / 2 + 0.5);
+        }
+
+        // --- Optional Value Badge (solo chute / drag proxy cubes) ---
+        if (showBadge) {
+          const text = badgeText || `+${count}`;
+          const fs = Math.max(11, Math.min(14, size * 0.3));
+          ctx.font = `900 ${fs}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-toy") || "system-ui"}`;
+          const tw = ctx.measureText(text).width;
+          const pw = Math.max(tw + 12, fs * 1.85);
+          const ph = fs + 7;
+          const bx = bodyW / 2 - pw * 0.62;
+          const by = top - ph * 0.55;
+          roundRectPath(ctx, bx, by, pw, ph, ph / 2);
+          ctx.fillStyle = "#ffb800";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#92400e";
+          ctx.stroke();
+          ctx.fillStyle = "#451a03";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, bx + pw / 2, by + ph / 2 + 0.5);
+        }
+
+        ctx.restore();
+      }
+
+      function createRodCanvas({ count, size, color, showBadge = false, badgeText = null, scale = 1 }) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const capW = Math.max(4.5, size * 0.14);
+        const padX = Math.ceil(capW + 14);
+        const padTop = showBadge ? 18 : 8;
+        const padBottom = 10;
+        const cssW = Math.ceil(size * count + padX * 2);
+        const cssH = Math.ceil(size + padTop + padBottom);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(cssW * dpr);
+        canvas.height = Math.ceil(cssH * dpr);
+        canvas.style.width = `${cssW}px`;
+        canvas.style.height = `${cssH}px`;
+
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawMagneticCube(ctx, {
+          x: cssW / 2,
+          y: padTop + size / 2 - 2,
+          size,
+          count,
+          color,
+          showBadge,
+          badgeText,
+          scale,
+        });
+        return canvas;
+      }
+
+      /* ---------------------------------------------------------------
+         Pure Geometry Engine: Tight Edge-to-Edge Polygons & Scale-to-Fit
+      --------------------------------------------------------------- */
+      function computeLayout(count, width, height) {
+        if (count <= 0) {
+          return { positions: [], cubeSize: 48, mode: "empty", edgeLength: 0 };
+        }
+
+        const W = Math.max(width, 220);
+        const H = Math.max(height, 220);
+        const cx = W / 2;
+        const cy = H / 2;
+        const gap = 2;
+        const baseSize = Math.min(W, H) < 380 ? 48 : 58;
+        const cubesPerEdge = 1;
+
+        let rawPositions = [];
+        let mode = "polygon";
+        let rawEdgeLength = 0;
+
+        if (count === 1) {
+          rawPositions = [{ x: 0, y: 0 }];
+        } else if (count === 2) {
+          rawEdgeLength = baseSize * 1.16 * cubesPerEdge + gap;
+          rawPositions = [
+            { x: -rawEdgeLength / 2, y: 0 },
+            { x: rawEdgeLength / 2, y: 0 },
+          ];
+        } else if (count === 4) {
+          // Tight 2x2 square grid (clockwise TL -> TR -> BR -> BL), NOT a hollow diamond
+          const pitchX = baseSize * 1.16 + gap;
+          const pitchY = baseSize + gap;
+          rawEdgeLength = pitchX;
+          rawPositions = [
+            { x: -pitchX / 2, y: -pitchY / 2 },
+            { x: pitchX / 2, y: -pitchY / 2 },
+            { x: pitchX / 2, y: pitchY / 2 },
+            { x: -pitchX / 2, y: pitchY / 2 },
+          ];
+        } else if (count <= 10) {
+          // Tight edge-to-edge regular polygon: edgeLength = cubeSize * cubesPerEdge (+ rounded corner/cap clearance)
+          const edgeLength = baseSize * 1.22 * cubesPerEdge + 1;
+          rawEdgeLength = edgeLength;
+          const R = edgeLength / (2 * Math.sin(Math.PI / count));
+          const startAngle = POLYGON_START_ANGLES[count] ?? -Math.PI / 2;
+          for (let i = 0; i < count; i += 1) {
+            const angle = startAngle + (2 * Math.PI * i) / count;
+            rawPositions.push({
+              x: Math.cos(angle) * R,
+              y: Math.sin(angle) * R,
+            });
+          }
+        } else {
+          // Tight 10-column hundred-grid
+          mode = "grid";
+          const cols = 10;
+          const rows = Math.ceil(count / cols);
+          const pitchX = baseSize * 1.24 + 2;
+          const pitchY = baseSize + 4;
+          rawEdgeLength = pitchX;
+          const gridW = (cols - 1) * pitchX;
+          const gridH = (rows - 1) * pitchY;
+          for (let i = 0; i < count; i += 1) {
+            const row = Math.floor(i / cols);
+            const col = i % cols;
+            rawPositions.push({
+              x: col * pitchX - gridW / 2,
+              y: row * pitchY - gridH / 2,
+            });
+          }
+        }
+
+        // Universal scale-to-fit clamp including curved magnetic end-caps
+        const halfW = baseSize * 0.65;
+        const halfH = baseSize * 0.58;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of rawPositions) {
+          if (p.x - halfW < minX) minX = p.x - halfW;
+          if (p.x + halfW > maxX) maxX = p.x + halfW;
+          if (p.y - halfH < minY) minY = p.y - halfH;
+          if (p.y + halfH > maxY) maxY = p.y + halfH;
+        }
+        const pad = mode === "grid" ? 10 : 16;
+        const availW = Math.max(80, W - pad * 2);
+        const availH = Math.max(80, H - pad * 2);
+        const rawW = Math.max(1, maxX - minX);
+        const rawH = Math.max(1, maxY - minY);
+        const scale = Math.min(1, availW / rawW, availH / rawH);
+
+        const cubeSize = baseSize * scale;
+        const midX = (minX + maxX) / 2;
+        const midY = (minY + maxY) / 2;
+
+        const positions = rawPositions.map((p) => ({
+          x: cx + (p.x - midX) * scale,
+          y: cy + (p.y - midY) * scale,
+        }));
+
+        return {
+          positions,
+          cubeSize,
+          mode,
+          edgeLength: rawEdgeLength * scale,
+        };
+      }
+
+      /* ---------------------------------------------------------------
+         AudioManager: Preloaded MP3 Cache + Web Speech API Fallback
+      --------------------------------------------------------------- */
+      class AudioManager {
+        constructor() {
+          this.cache = new Map();
+          this.muted = false;
+          this.currentAudio = null;
+          this.activeFinish = null;
+          this.seqToken = 0;
+        }
+
+        _createEntry(key) {
+          if (this.cache.has(key)) return this.cache.get(key);
+          const url = `audio/${key}.mp3`;
+          const audio = new Audio();
+          audio.preload = "auto";
+          const entry = { key, url, audio, ready: false, failed: false };
+          audio.addEventListener("loadeddata", () => { entry.ready = true; }, { once: true });
+          audio.addEventListener("canplaythrough", () => { entry.ready = true; }, { once: true });
+          audio.addEventListener("error", () => { entry.failed = true; entry.ready = false; });
+          audio.src = url;
+          audio.load();
+          this.cache.set(key, entry);
+          return entry;
+        }
+
+        preloadCore() {
+          const keys = ["zone_fused", "party_10", "party_100", "peel", "mode_1"];
+          for (let s = 3; s <= 10; s += 1) keys.push(`shape_${s}`);
+          keys.forEach((k) => this._createEntry(k));
+        }
+
+        preloadWindow(total, step) {
+          for (let i = 1; i <= 12; i += 1) {
+            const next = total + i * step;
+            if (next >= 1 && next <= MAX_BLOCKS) this._createEntry(`num_${next}`);
+          }
+          for (let n = 1; n <= 10; n += 1) this._createEntry(`num_${n}`);
+        }
+
+        stopAll() {
+          this.seqToken += 1;
+          if (this.currentAudio) {
+            try { this.currentAudio.pause(); this.currentAudio.currentTime = 0; } catch { /* ignore */ }
+            this.currentAudio = null;
+          }
+          if (typeof window.speechSynthesis !== "undefined") {
+            try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+          }
+          if (this.activeFinish) {
+            const done = this.activeFinish;
+            this.activeFinish = null;
+            done();
+          }
+        }
+
+        setMuted(nextMuted) {
+          this.muted = Boolean(nextMuted);
+          if (this.muted) this.stopAll();
+        }
+
+        speakFallback(text) {
+          return new Promise((resolve) => {
+            if (this.muted || typeof window.speechSynthesis === "undefined" || !text) {
+              resolve();
+              return;
+            }
+            let settled = false;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              if (this.activeFinish === finish) this.activeFinish = null;
+              resolve();
+            };
+            const timer = setTimeout(finish, 3500);
+            this.activeFinish = finish;
+            try {
+              const utter = new SpeechSynthesisUtterance(text);
+              utter.rate = 1.0;
+              utter.pitch = 1.15;
+              utter.lang = "en-US";
+              utter.onend = finish;
+              utter.onerror = finish;
+              window.speechSynthesis.speak(utter);
+            } catch {
+              finish();
+            }
+          });
+        }
+
+        _playSingle(key, fallbackText) {
+          if (this.muted) return Promise.resolve();
+          const entry = this._createEntry(key);
+          if (entry.failed) return this.speakFallback(fallbackText);
+
+          return new Promise((resolve) => {
+            let settled = false;
+            const audio = entry.audio;
+            const cleanup = () => {
+              audio.removeEventListener("ended", onEnd);
+              audio.removeEventListener("error", onError);
+              clearTimeout(timer);
+            };
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              if (this.currentAudio === audio) this.currentAudio = null;
+              if (this.activeFinish === finish) this.activeFinish = null;
+              resolve();
+            };
+            const onEnd = () => finish();
+            const onError = () => {
+              entry.failed = true;
+              if (settled) return;
+              settled = true;
+              cleanup();
+              if (this.currentAudio === audio) this.currentAudio = null;
+              if (this.activeFinish === finish) this.activeFinish = null;
+              this.speakFallback(fallbackText).then(resolve);
+            };
+
+            const timer = setTimeout(finish, 4200);
+            this.activeFinish = finish;
+            this.currentAudio = audio;
+            audio.addEventListener("ended", onEnd, { once: true });
+            audio.addEventListener("error", onError, { once: true });
+
+            try { audio.currentTime = 0; } catch { /* ignore */ }
+            const p = audio.play();
+            if (p && typeof p.catch === "function") {
+              p.catch((err) => {
+                const name = err && err.name ? err.name : "";
+                if (name === "AbortError" || name === "NotAllowedError") {
+                  finish();
+                  return;
+                }
+                entry.failed = true;
+                onError();
+              });
+            }
+          });
+        }
+
+        playVoice(key, fallbackText) {
+          this.stopAll();
+          return this._playSingle(key, fallbackText);
+        }
+
+        async playSequence(items) {
+          this.stopAll();
+          if (this.muted || !items.length) return;
+          const mySeq = this.seqToken;
+          for (const item of items) {
+            if (mySeq !== this.seqToken || this.muted) return;
+            await this._playSingle(item.key, item.text);
+          }
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         SfxEngine: Tactile Web Audio Magnetic & Xylophone SFX
+      --------------------------------------------------------------- */
+      class SfxEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+        }
+
+        _ensureCtx() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+          return this.ctx;
+        }
+
+        setMuted(nextMuted) { this.muted = Boolean(nextMuted); }
+
+        _tone(freq, startOffset, duration, type = "triangle", gainPeak = 0.13) {
+          const ctx = this._ensureCtx();
+          if (!ctx) return;
+          const t0 = ctx.currentTime + startOffset;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + duration + 0.02);
+        }
+
+        playSnap(idx) {
+          this._tone(1050, 0, 0.04, "square", 0.04);
+          this._tone(175, 0.01, 0.06, "sine", 0.11);
+          this._tone(this.scale[Math.abs(idx) % this.scale.length], 0.02, 0.22, "triangle", 0.13);
+        }
+
+        playFuse(size) {
+          const base = this.scale[Math.min(Math.max(size - 1, 0), this.scale.length - 1)];
+          this._tone(base, 0, 0.14, "sine", 0.12);
+          this._tone(base * 1.25, 0.05, 0.22, "triangle", 0.13);
+        }
+
+        playPeel(idx) {
+          const note = this.scale[Math.abs(idx) % this.scale.length];
+          this._tone(note * 1.04, 0, 0.14, "sine", 0.1);
+          this._tone(note * 0.78, 0.045, 0.15, "triangle", 0.08);
+        }
+
+        playModeSwitch() {
+          this._tone(523.25, 0, 0.09, "sine", 0.08);
+          this._tone(659.25, 0.045, 0.12, "triangle", 0.09);
+        }
+
+        playParty() {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+            this._tone(f, i * 0.065, 0.4, "triangle", 0.11)
+          );
+        }
+
+        playFinale() {
+          [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) =>
+            this._tone(f, i * 0.075, 0.5, "triangle", 0.12)
+          );
+        }
+
+        playDone() {
+          this._tone(659.25, 0, 0.18, "sine", 0.1);
+          this._tone(523.25, 0.09, 0.28, "triangle", 0.11);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         ConfettiEngine: Zero-dependency Canvas Confetti
+      --------------------------------------------------------------- */
+      class ConfettiEngine {
+        constructor(canvas) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext("2d");
+          this.particles = [];
+          this.running = false;
+          this.rafId = 0;
+          this.colors = ["#ff6b6b", "#ff9f43", "#ffd43b", "#51cf66", "#38bdf8", "#9775fa", "#f06595"];
+          this.resize = this.resize.bind(this);
+          this.tick = this.tick.bind(this);
+          window.addEventListener("resize", this.resize);
+          this.resize();
+        }
+
+        resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.canvas.width = Math.floor(this.width * dpr);
+          this.canvas.height = Math.floor(this.height * dpr);
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        burst(count = 110) {
+          const actual = prefersReducedMotion() ? Math.min(count, 26) : count;
+          for (let i = 0; i < actual; i += 1) {
+            const fromLeft = i % 2 === 0;
+            this.particles.push({
+              x: fromLeft ? this.width * 0.15 : this.width * 0.85,
+              y: this.height * 0.36 + (Math.random() - 0.5) * 60,
+              vx: (fromLeft ? 1 : -1) * (3 + Math.random() * 7) + (Math.random() - 0.5) * 3,
+              vy: -(6 + Math.random() * 10),
+              w: 7 + Math.random() * 7,
+              h: 5 + Math.random() * 9,
+              color: this.colors[i % this.colors.length],
+              rot: Math.random() * Math.PI * 2,
+              vr: (Math.random() - 0.5) * 0.25,
+              gravity: prefersReducedMotion() ? 0.1 : 0.22 + Math.random() * 0.08,
+              alpha: 1,
+            });
+          }
+          if (!this.running) { this.running = true; this.rafId = requestAnimationFrame(this.tick); }
+        }
+
+        rain(count = 45) {
+          const actual = prefersReducedMotion() ? Math.min(count, 14) : count;
+          for (let i = 0; i < actual; i += 1) {
+            this.particles.push({
+              x: Math.random() * this.width,
+              y: -20 - Math.random() * 140,
+              vx: (Math.random() - 0.5) * 2.5,
+              vy: prefersReducedMotion() ? 1.8 : 2.6 + Math.random() * 3.6,
+              w: 7 + Math.random() * 7,
+              h: 5 + Math.random() * 8,
+              color: this.colors[Math.floor(Math.random() * this.colors.length)],
+              rot: Math.random() * Math.PI * 2,
+              vr: (Math.random() - 0.5) * 0.16,
+              gravity: 0.03,
+              alpha: 1,
+            });
+          }
+          if (!this.running) { this.running = true; this.rafId = requestAnimationFrame(this.tick); }
+        }
+
+        clear() {
+          this.particles.length = 0;
+          if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = 0; }
+          this.running = false;
+          this.ctx.clearRect(0, 0, this.width, this.height);
+        }
+
+        tick() {
+          this.ctx.clearRect(0, 0, this.width, this.height);
+          for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += p.gravity;
+            p.vx *= 0.99;
+            p.rot += p.vr;
+            if (p.y > this.height - 80) p.alpha -= 0.025;
+            if (p.alpha <= 0 || p.y > this.height + 40) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+            this.ctx.save();
+            this.ctx.globalAlpha = Math.max(p.alpha, 0);
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate(p.rot);
+            this.ctx.fillStyle = p.color;
+            this.ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            this.ctx.restore();
+          }
+          if (this.particles.length > 0) this.rafId = requestAnimationFrame(this.tick);
+          else { this.running = false; this.rafId = 0; }
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Canvas ArenaEngine: Translucent Polygon Backing + drawMagneticCube
+      --------------------------------------------------------------- */
+      class ArenaEngine {
+        constructor(stageEl, canvasEl, emptyEl, modeLabelEl) {
+          this.stageEl = stageEl;
+          this.canvas = canvasEl;
+          this.ctx = canvasEl.getContext("2d");
+          this.emptyEl = emptyEl;
+          this.modeLabelEl = modeLabelEl;
+          this.blocks = [];
+          this.peeling = [];
+          this.width = 400;
+          this.height = 360;
+          this.layoutMode = "empty";
+          this.dancing = false;
+          this.rafId = 0;
+          this.time = 0;
+          this.pointer = { x: -9999, y: -9999, active: false };
+          this.stepFrame = this.stepFrame.bind(this);
+
+          this._resize();
+          if (typeof ResizeObserver !== "undefined") {
+            this.ro = new ResizeObserver(() => {
+              this._resize();
+              this.relayout(false);
+            });
+            this.ro.observe(this.stageEl);
+          } else {
+            window.addEventListener("resize", () => {
+              this._resize();
+              this.relayout(false);
+            });
+          }
+        }
+
+        _resize() {
+          const rect = this.stageEl.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.width = Math.max(220, rect.width || 400);
+          this.height = Math.max(220, rect.height || 360);
+          this.canvas.width = Math.ceil(this.width * dpr);
+          this.canvas.height = Math.ceil(this.height * dpr);
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        setPointer(clientX, clientY) {
+          const r = this.stageEl.getBoundingClientRect();
+          this.pointer.x = clientX - r.left;
+          this.pointer.y = clientY - r.top;
+          this.pointer.active = true;
+          if (!this.rafId && this.blocks.length > 0 && !prefersReducedMotion()) {
+            this._renderFrame();
+          }
+        }
+
+        setDancing(on) {
+          this.dancing = Boolean(on);
+          this._ensureLoop();
+        }
+
+        addBlocks(n, originViewportPoint = null) {
+          const r = this.stageEl.getBoundingClientRect();
+          const sx = originViewportPoint ? originViewportPoint.x - r.left : this.width * 0.25;
+          const sy = originViewportPoint ? originViewportPoint.y - r.top : this.height * 0.85;
+
+          for (let i = 0; i < n; i += 1) {
+            const num = this.blocks.length + 1;
+            this.blocks.push({
+              num,
+              color: ROD_PALETTE[(num - 1) % ROD_PALETTE.length],
+              x: sx + (i - (n - 1) / 2) * 14,
+              y: sy + (Math.random() - 0.5) * 6,
+              vx: 0,
+              vy: 0,
+              tx: this.width / 2,
+              ty: this.height / 2,
+              size: 40,
+              tSize: 40,
+            });
+          }
+          this.relayout(prefersReducedMotion());
+        }
+
+        removeBlocks(n) {
+          const count = Math.min(n, this.blocks.length);
+          const instant = prefersReducedMotion();
+          for (let i = 0; i < count; i += 1) {
+            const b = this.blocks.pop();
+            if (b && !instant) {
+              this.peeling.push({
+                num: b.num,
+                color: b.color,
+                x: b.x,
+                y: b.y,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: -3.4 - Math.random() * 1.4,
+                rot: 0,
+                vRot: (Math.random() < 0.5 ? -1 : 1) * (0.06 + Math.random() * 0.04),
+                size: b.size,
+                alpha: 1,
+              });
+            }
+          }
+          this.relayout(instant);
+        }
+
+        clearAll() {
+          this.blocks = [];
+          this.peeling = [];
+          this.layoutMode = "empty";
+          this.dancing = false;
+          this.emptyEl.hidden = false;
+          this.modeLabelEl.textContent = "Ready";
+          if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = 0; }
+          this.ctx.clearRect(0, 0, this.width, this.height);
+        }
+
+        relayout(instant = false) {
+          const count = this.blocks.length;
+          this.emptyEl.hidden = count > 0;
+          if (count === 0) {
+            this.layoutMode = "empty";
+            this.modeLabelEl.textContent = "Ready";
+            this._ensureLoop();
+            return;
+          }
+
+          const layout = computeLayout(count, this.width, this.height);
+          this.layoutMode = layout.mode;
+          for (let i = 0; i < count; i += 1) {
+            const b = this.blocks[i];
+            const pt = layout.positions[i];
+            b.tx = pt.x;
+            b.ty = pt.y;
+            b.tSize = layout.cubeSize;
+            if (instant) {
+              b.x = b.tx;
+              b.y = b.ty;
+              b.vx = 0;
+              b.vy = 0;
+              b.size = b.tSize;
+            }
+          }
+
+          this.modeLabelEl.textContent =
+            count <= 10
+              ? SHAPE_NAMES[count]
+              : count === 100
+                ? "10 × 10 Full!"
+                : "10-Col Grid";
+
+          if (instant) this._renderFrame();
+          else this._ensureLoop();
+        }
+
+        _ensureLoop() {
+          if (!this.rafId) this.rafId = requestAnimationFrame(this.stepFrame);
+        }
+
+        _drawBacking(ctx, blocks) {
+          const count = blocks.length;
+          if (count < 2) return;
+
+          ctx.save();
+          if (count === 2) {
+            // Soft translucent pill behind the pair
+            const a = blocks[0];
+            const b = blocks[1];
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.lineCap = "round";
+            ctx.lineWidth = a.size * 1.18;
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+            ctx.stroke();
+            ctx.lineWidth = a.size * 1.24;
+            ctx.strokeStyle = "rgba(37, 99, 235, 0.10)";
+            ctx.stroke();
+          } else if (count <= 10) {
+            // Subtle filled translucent polygon backing behind tightly packed cubes
+            ctx.beginPath();
+            ctx.moveTo(blocks[0].x, blocks[0].y);
+            for (let i = 1; i < count; i += 1) {
+              ctx.lineTo(blocks[i].x, blocks[i].y);
+            }
+            ctx.closePath();
+            ctx.lineJoin = "round";
+            ctx.fillStyle = "rgba(56, 189, 248, 0.20)";
+            ctx.fill();
+            ctx.lineWidth = Math.max(8, blocks[0].size * 0.22);
+            ctx.strokeStyle = "rgba(37, 99, 235, 0.16)";
+            ctx.stroke();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = "rgba(37, 99, 235, 0.30)";
+            ctx.stroke();
+          } else {
+            // Subtle row-backing pills for the 10-column hundred-grid
+            const rows = Math.ceil(count / 10);
+            for (let r = 0; r < rows; r += 1) {
+              const first = blocks[r * 10];
+              const lastIdx = Math.min(count - 1, r * 10 + 9);
+              const last = blocks[lastIdx];
+              const padX = first.size * 0.72;
+              const padY = first.size * 0.56;
+              const rowComplete = lastIdx - r * 10 === 9;
+              roundRectPath(
+                ctx,
+                first.x - padX,
+                first.y - padY,
+                (last.x - first.x) + padX * 2,
+                padY * 2,
+                padY * 0.7
+              );
+              ctx.fillStyle = rowComplete
+                ? "rgba(251, 191, 36, 0.13)"
+                : "rgba(56, 189, 248, 0.12)";
+              ctx.fill();
+              ctx.lineWidth = 1.5;
+              ctx.strokeStyle = rowComplete
+                ? "rgba(217, 119, 6, 0.22)"
+                : "rgba(37, 99, 235, 0.18)";
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        _renderFrame() {
+          const ctx = this.ctx;
+          ctx.clearRect(0, 0, this.width, this.height);
+
+          // Layer 1: Subtle translucent polygon / row backing ALWAYS behind cubes
+          this._drawBacking(ctx, this.blocks);
+
+          const count = this.blocks.length;
+          const reduce = prefersReducedMotion();
+          const drawOrder = [];
+          const highlighted = [];
+          for (const b of this.blocks) {
+            if (b.num % 10 === 0) highlighted.push(b);
+            else drawOrder.push(b);
+          }
+
+          const renderBlock = (b) => {
+            let danceY = 0;
+            let danceRot = 0;
+            let danceScale = 1;
+            if (this.dancing && !reduce) {
+              const phase = this.time * 0.011 + (b.num % 10) * 0.55;
+              danceY = -Math.abs(Math.sin(phase)) * (count > 20 ? 5 : 9);
+              danceRot = Math.sin(phase * 0.9) * 0.09;
+              danceScale = 1 + Math.abs(Math.sin(phase)) * 0.07;
+            }
+
+            let lx = 0;
+            let ly = 0;
+            if (this.pointer.active && !this.dancing) {
+              const dx = this.pointer.x - b.x;
+              const dy = this.pointer.y - b.y;
+              const d = Math.hypot(dx, dy);
+              if (d > 1) {
+                lx = (dx / d) * Math.min(1, d / 90);
+                ly = (dy / d) * Math.min(1, d / 90);
+              }
+            }
+
+            const isTenth = b.num % 10 === 0;
+            drawMagneticCube(ctx, {
+              x: b.x,
+              y: b.y + danceY,
+              size: b.size,
+              count: 1,
+              color: b.color,
+              scale: danceScale,
+              rotation: danceRot,
+              highlight: isTenth,
+              highlightLabel: isTenth && count > 10 ? String(b.num) : null,
+              showBadge: false,
+              dancing: this.dancing,
+              lookX: lx,
+              lookY: ly,
+            });
+          };
+
+          // Layer 2: Unified magnetic cubes (10th milestone cubes drawn on top)
+          for (const b of drawOrder) renderBlock(b);
+          for (const b of highlighted) renderBlock(b);
+
+          // Layer 3: Peeling-off cubes
+          for (const p of this.peeling) {
+            drawMagneticCube(ctx, {
+              x: p.x,
+              y: p.y,
+              size: p.size,
+              count: 1,
+              color: p.color,
+              rotation: p.rot,
+              showBadge: false,
+              alpha: p.alpha,
+            });
+          }
+        }
+
+        stepFrame(ts) {
+          this.time = ts;
+          let active = this.dancing && !prefersReducedMotion();
+          const stiffness = 0.2;
+          const damping = 0.72;
+
+          for (const b of this.blocks) {
+            const ax = (b.tx - b.x) * stiffness;
+            const ay = (b.ty - b.y) * stiffness;
+            b.vx = (b.vx + ax) * damping;
+            b.vy = (b.vy + ay) * damping;
+            b.x += b.vx;
+            b.y += b.vy;
+            b.size += (b.tSize - b.size) * 0.22;
+
+            if (
+              Math.abs(b.tx - b.x) > 0.2 ||
+              Math.abs(b.ty - b.y) > 0.2 ||
+              Math.abs(b.vx) > 0.08 ||
+              Math.abs(b.vy) > 0.08 ||
+              Math.abs(b.tSize - b.size) > 0.15
+            ) {
+              active = true;
+            } else {
+              b.x = b.tx;
+              b.y = b.ty;
+              b.vx = 0;
+              b.vy = 0;
+              b.size = b.tSize;
+            }
+          }
+
+          for (let i = this.peeling.length - 1; i >= 0; i -= 1) {
+            const p = this.peeling[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.08;
+            p.rot += p.vRot;
+            p.alpha -= 0.038;
+            if (p.alpha <= 0) this.peeling.splice(i, 1);
+            else active = true;
+          }
+
+          this._renderFrame();
+          if (active) this.rafId = requestAnimationFrame(this.stepFrame);
+          else this.rafId = 0;
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         DOM References & App State
+         Joining Zone is the single source of truth for stepSize.
+      --------------------------------------------------------------- */
+      const toolbar = document.getElementById("main-toolbar");
+      const peelBtn = document.getElementById("peel-btn");
+      const resetBtn = document.getElementById("reset-btn");
+      const soundBtn = document.getElementById("sound-btn");
+      const soundIconOn = document.getElementById("sound-icon-on");
+      const soundIconOff = document.getElementById("sound-icon-off");
+      const soundLabel = document.getElementById("sound-label");
+      const toolbarStatus = document.getElementById("toolbar-status");
+
+      const readoutMain = document.getElementById("readout-main");
+      const readoutNum = document.getElementById("readout-num");
+      const readoutWord = document.getElementById("readout-word");
+      const readoutDot = document.getElementById("readout-dot");
+      const readoutShape = document.getElementById("readout-shape");
+      const blockCounter = document.getElementById("block-counter");
+      const progressPips = document.getElementById("progress-pips");
+      const phaseBanner = document.getElementById("phase-banner");
+
+      const arenaPanel = document.getElementById("arena-panel");
+      const joiningZone = document.getElementById("joining-zone");
+      const zoneBadge = document.getElementById("zone-badge");
+      const zoneBay = document.getElementById("zone-bay");
+      const zoneAddBtn = document.getElementById("zone-add-btn");
+      const clearZoneBtn = document.getElementById("clear-zone-btn");
+
+      const chuteMouth = document.getElementById("chute-mouth");
+      const chuteHint = document.getElementById("chute-hint");
+      const chuteStepBadge = document.getElementById("chute-step-badge");
+
+      const audio = new AudioManager();
+      const sfx = new SfxEngine();
+      const confetti = new ConfettiEngine(document.getElementById("confetti-canvas"));
+      const arena = new ArenaEngine(
+        document.getElementById("arena-stage"),
+        document.getElementById("arena-canvas"),
+        document.getElementById("arena-empty"),
+        document.getElementById("arena-mode-label")
+      );
+
+      const state = {
+        stepSize: 1,
+        total: 0,
+        zoneCount: 0,
+        zoneDeployed: false,
+        phase: "idle", // 'idle' | 'party' | 'finale' | 'peeling' | 'done'
+        muted: false,
+        sessionToken: 0,
+        lastWord: "READY!",
+      };
+
+      const pipEls = [];
+      for (let i = 0; i < 10; i += 1) {
+        const li = document.createElement("li");
+        li.className = "pip";
+        li.title = `${(i + 1) * 10}`;
+        li.style.setProperty("--pip-color", ROD_PALETTE[i].bg);
+        li.style.setProperty("--pip-border", ROD_PALETTE[i].edge);
+        progressPips.appendChild(li);
+        pipEls.push(li);
+      }
+
+      /* ---------------------------------------------------------------
+         Spark FX
+      --------------------------------------------------------------- */
+      function emitSparks(point, color) {
+        if (prefersReducedMotion()) return;
+        for (let i = 0; i < 9; i += 1) {
+          const angle = (Math.PI * 2 * i) / 9 + (Math.random() - 0.5) * 0.4;
+          const dist = 26 + Math.random() * 30;
+          const spark = document.createElement("span");
+          spark.className = "spark";
+          spark.style.left = `${point.x - 4}px`;
+          spark.style.top = `${point.y - 4}px`;
+          spark.style.background = i % 2 === 0 ? "#ffd43b" : color;
+          spark.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+          spark.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+          document.body.appendChild(spark);
+          spark.addEventListener("animationend", () => spark.remove(), { once: true });
+          setTimeout(() => spark.remove(), 500);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         UI Renderers (All Cubes via unified drawMagneticCube)
+      --------------------------------------------------------------- */
+      function getRodSizeForContainer(count, maxWidth) {
+        const ideal = count === 1 ? 56 : count <= 3 ? 46 : count <= 5 ? 36 : count <= 7 ? 28 : 22;
+        const maxFit = Math.floor((maxWidth - 44) / Math.max(count, 1));
+        return Math.max(17, Math.min(ideal, maxFit));
+      }
+
+      function syncChuteBadge() {
+        const show = state.stepSize > 1;
+        chuteStepBadge.hidden = !show;
+        if (show) chuteStepBadge.textContent = `×${state.stepSize}`;
+      }
+
+      function updateReadout(pop = false, overrideWord = null) {
+        readoutNum.textContent = String(state.total);
+        if (overrideWord !== null) {
+          readoutWord.textContent = overrideWord;
+        } else if (state.total > 0) {
+          readoutWord.textContent = numberToWords(state.total).toUpperCase();
+        } else {
+          readoutWord.textContent = state.lastWord;
+        }
+
+        const shapeTag = getShapeTag(state.total);
+        readoutDot.hidden = !shapeTag;
+        readoutShape.hidden = !shapeTag;
+        readoutShape.textContent = shapeTag;
+
+        blockCounter.textContent = `${state.total} of ${MAX_BLOCKS} blocks`;
+        const tensReached = Math.floor(state.total / 10);
+        pipEls.forEach((pip, idx) => pip.classList.toggle("is-filled", idx < tensReached));
+
+        peelBtn.disabled = state.total === 0 || state.phase !== "idle";
+
+        if (pop && !prefersReducedMotion()) {
+          readoutMain.classList.remove("pop");
+          void readoutMain.offsetWidth;
+          readoutMain.classList.add("pop");
+        }
+      }
+
+      function setPhaseBanner(phase, text) {
+        phaseBanner.dataset.phase = phase;
+        phaseBanner.textContent = text;
+        arena.setDancing(phase === "party" || phase === "finale");
+      }
+
+      function renderJoiningZone() {
+        zoneBay.innerHTML = "";
+        syncChuteBadge();
+
+        if (state.zoneCount === 0) {
+          zoneBadge.textContent = "Empty";
+          zoneBadge.dataset.empty = "true";
+          const p = document.createElement("p");
+          p.className = "zone-placeholder";
+          p.textContent = "Drag cubes here to fuse a custom rod, then drag it into the Main Arena!";
+          zoneBay.appendChild(p);
+          clearZoneBtn.disabled = state.stepSize === 1;
+          zoneAddBtn.disabled = state.phase !== "idle";
+          return;
+        }
+
+        zoneBadge.textContent = `×${state.zoneCount}`;
+        zoneBadge.dataset.empty = "false";
+        clearZoneBtn.disabled = false;
+        zoneAddBtn.disabled = state.zoneCount >= MAX_ZONE || state.phase !== "idle";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rod-btn";
+        btn.id = "zone-rod-btn";
+        btn.setAttribute("aria-label", `Drag fused rod of ${state.zoneCount} to Main Arena`);
+
+        const bayW = Math.max(210, zoneBay.clientWidth || 240);
+        const canvas = createRodCanvas({
+          count: state.zoneCount,
+          size: getRodSizeForContainer(state.zoneCount, bayW),
+          color: ROD_PALETTE[Math.max(0, state.zoneCount - 1) % ROD_PALETTE.length],
+          showBadge: false,
+        });
+        btn.appendChild(canvas);
+        attachDraggableRod(btn, { source: "zone", getCount: () => state.zoneCount });
+        zoneBay.appendChild(btn);
+
+        const tag = document.createElement("span");
+        tag.className = state.zoneDeployed ? "zone-active-tag" : "zone-placeholder";
+        tag.textContent = state.zoneDeployed
+          ? `Active in Chute (×${state.stepSize})`
+          : "Drag to Main Arena to lock this step!";
+        zoneBay.appendChild(tag);
+      }
+
+      function renderChute() {
+        chuteMouth.innerHTML = "";
+        syncChuteBadge();
+
+        if (state.phase === "party" || state.phase === "finale") {
+          const msg = document.createElement("span");
+          msg.className = "chute-status";
+          msg.textContent = state.phase === "finale" ? "🏆 Mega Dance Party!" : "🎉 Dance Party!";
+          chuteMouth.appendChild(msg);
+          chuteHint.textContent = state.phase === "finale" ? "You counted all the way to 100!" : "Milestone reached!";
+          return;
+        }
+        if (state.phase === "peeling") {
+          const msg = document.createElement("span");
+          msg.className = "chute-status";
+          msg.textContent = "⬇️ Counting Down...";
+          chuteMouth.appendChild(msg);
+          chuteHint.textContent = "Peeling blocks back down to 0!";
+          return;
+        }
+        if (state.total >= MAX_BLOCKS) {
+          const msg = document.createElement("span");
+          msg.className = "chute-status";
+          msg.textContent = "💯 100 Complete!";
+          chuteMouth.appendChild(msg);
+          chuteHint.textContent = "Get ready for the mega party!";
+          return;
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rod-btn";
+        btn.id = "chute-rod-btn";
+        btn.setAttribute("aria-label", `Add rod of ${state.stepSize} to Main Arena or drag to Joining Zone`);
+
+        const mouthW = Math.max(210, chuteMouth.clientWidth || 240);
+        const color = ROD_PALETTE[Math.floor(state.total / Math.max(state.stepSize, 1)) % ROD_PALETTE.length];
+        const canvas = createRodCanvas({
+          count: state.stepSize,
+          size: getRodSizeForContainer(state.stepSize, mouthW),
+          color,
+          showBadge: true,
+          badgeText: `+${state.stepSize}`,
+        });
+        btn.appendChild(canvas);
+        attachDraggableRod(btn, { source: "chute", getCount: () => state.stepSize });
+        chuteMouth.appendChild(btn);
+
+        chuteHint.textContent =
+          state.stepSize === 1
+            ? "Tap to add to Arena, or drag to Joining Zone!"
+            : `Tap or drag this ×${state.stepSize} rod to the Main Arena!`;
+      }
+
+      /* ---------------------------------------------------------------
+         Cross-Panel Drag & Drop (Unified Canvas Proxy)
+      --------------------------------------------------------------- */
+      function hitRect(x, y, rect, margin = 18) {
+        return (
+          x >= rect.left - margin &&
+          x <= rect.right + margin &&
+          y >= rect.top - margin &&
+          y <= rect.bottom + margin
+        );
+      }
+
+      function attachDraggableRod(btn, { source, getCount }) {
+        let pointerId = null;
+        let startX = 0;
+        let startY = 0;
+        let proxy = null;
+
+        const cleanup = () => {
+          btn.classList.remove("is-dragging-source");
+          if (proxy) { proxy.remove(); proxy = null; }
+          arenaPanel.classList.remove("is-drop-candidate", "is-magnetized");
+          joiningZone.classList.remove("is-drop-candidate", "is-magnetized");
+        };
+
+        btn.addEventListener("pointerdown", (e) => {
+          if (state.phase !== "idle") return;
+          if (e.button !== 0 && e.pointerType === "mouse") return;
+          pointerId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          btn.setPointerCapture(pointerId);
+
+          arenaPanel.classList.add("is-drop-candidate");
+          if (source === "chute" && state.zoneCount < MAX_ZONE) {
+            joiningZone.classList.add("is-drop-candidate");
+          }
+        });
+
+        btn.addEventListener("pointermove", (e) => {
+          if (pointerId !== e.pointerId) return;
+          const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+          if (dist > 8 && !proxy) {
+            const count = getCount();
+            const color =
+              source === "zone"
+                ? ROD_PALETTE[Math.max(0, state.zoneCount - 1) % ROD_PALETTE.length]
+                : ROD_PALETTE[Math.floor(state.total / Math.max(state.stepSize, 1)) % ROD_PALETTE.length];
+            btn.classList.add("is-dragging-source");
+            proxy = createRodCanvas({
+              count,
+              size: getRodSizeForContainer(count, 260),
+              color,
+              showBadge: true,
+              badgeText: source === "zone" ? `×${count}` : `+${count}`,
+              scale: 1.04,
+            });
+            proxy.classList.add("drag-proxy");
+            document.body.appendChild(proxy);
+          }
+          if (proxy) {
+            proxy.style.left = `${e.clientX}px`;
+            proxy.style.top = `${e.clientY}px`;
+          }
+
+          const overZone = source === "chute" && hitRect(e.clientX, e.clientY, joiningZone.getBoundingClientRect(), 18);
+          const overArena = hitRect(e.clientX, e.clientY, arenaPanel.getBoundingClientRect(), 18);
+          joiningZone.classList.toggle("is-magnetized", overZone);
+          arenaPanel.classList.toggle("is-magnetized", !overZone && overArena);
+        });
+
+        const endPointer = (e, cancelled) => {
+          if (pointerId !== e.pointerId) return;
+          const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+          const rect = btn.getBoundingClientRect();
+          const originPt = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+          const overZone = source === "chute" && hitRect(e.clientX, e.clientY, joiningZone.getBoundingClientRect(), 18);
+          const overArena = hitRect(e.clientX, e.clientY, arenaPanel.getBoundingClientRect(), 18);
+          const dropPt = { x: e.clientX, y: e.clientY };
+
+          try { btn.releasePointerCapture(pointerId); } catch { /* ignore */ }
+          pointerId = null;
+          cleanup();
+
+          if (cancelled || state.phase !== "idle") return;
+
+          if (source === "chute") {
+            if (dist >= 12 && overZone) addToJoiningZone(getCount(), dropPt);
+            else if (dist < 14 || overArena) addBlocksToArena(getCount(), dist >= 12 ? dropPt : originPt);
+          } else if (source === "zone") {
+            if (dist < 14 || overArena) deployZoneRod(dist >= 12 ? dropPt : originPt);
+          }
+        };
+
+        btn.addEventListener("pointerup", (e) => endPointer(e, false));
+        btn.addEventListener("pointercancel", (e) => endPointer(e, true));
+
+        btn.addEventListener("click", (e) => {
+          if (e.detail !== 0 || state.phase !== "idle") return;
+          const r = btn.getBoundingClientRect();
+          const pt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          if (source === "chute") addBlocksToArena(getCount(), pt);
+          else deployZoneRod(pt);
+        });
+
+        btn.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (state.phase !== "idle") return;
+            const r = btn.getBoundingClientRect();
+            const pt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+            if (source === "chute") addBlocksToArena(getCount(), pt);
+            else deployZoneRod(pt);
+          }
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         Joining Zone Actions (Single Source of Truth for stepSize)
+      --------------------------------------------------------------- */
+      function addToJoiningZone(amount, sparkPt = null) {
+        if (state.phase !== "idle") return;
+        const prev = state.zoneCount;
+        state.zoneCount = Math.min(MAX_ZONE, prev + amount);
+        state.zoneDeployed = false;
+
+        if (sparkPt) {
+          emitSparks(sparkPt, ROD_PALETTE[Math.max(0, state.zoneCount - 1) % ROD_PALETTE.length].bg);
+        }
+
+        renderJoiningZone();
+        if (state.zoneCount >= 2 && state.zoneCount !== prev) {
+          sfx.playFuse(state.zoneCount);
+          audio.playVoice("zone_fused", "Magnetic rod ready!");
+        } else {
+          sfx.playSnap(state.zoneCount - 1);
+        }
+        toolbarStatus.textContent = `Joining Zone rod size is now ${state.zoneCount}`;
+      }
+
+      function deployZoneRod(originPt) {
+        if (state.phase !== "idle" || state.zoneCount <= 0) return;
+        const size = state.zoneCount;
+        state.stepSize = size;
+        state.zoneDeployed = true;
+        audio.preloadWindow(state.total, state.stepSize);
+        renderJoiningZone();
+        addBlocksToArena(size, originPt);
+      }
+
+      function clearJoiningZone() {
+        state.zoneCount = 0;
+        state.zoneDeployed = false;
+        state.stepSize = 1;
+        audio.preloadWindow(state.total, 1);
+        renderJoiningZone();
+        renderChute();
+        sfx.playModeSwitch();
+        audio.playVoice("mode_1", "Count by ones!");
+        toolbarStatus.textContent = "Joining Zone cleared, step size reset to 1";
+      }
+
+      zoneAddBtn.addEventListener("click", () => {
+        const r = zoneBay.getBoundingClientRect();
+        addToJoiningZone(1, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      });
+
+      clearZoneBtn.addEventListener("click", clearJoiningZone);
+
+      /* ---------------------------------------------------------------
+         Adding Blocks, Shape Speech, Parties & Peel Countdown
+      --------------------------------------------------------------- */
+      function addBlocksToArena(countToAdd, originPt) {
+        if (state.phase !== "idle" || state.total >= MAX_BLOCKS) return;
+
+        const token = state.sessionToken;
+        const added = Math.min(countToAdd, MAX_BLOCKS - state.total);
+        state.total += added;
+        state.lastWord = numberToWords(state.total).toUpperCase();
+
+        arena.addBlocks(added, originPt);
+        if (originPt) emitSparks(originPt, ROD_PALETTE[(state.total - 1) % ROD_PALETTE.length].bg);
+
+        sfx.playSnap(Math.floor((state.total - 1) / Math.max(state.stepSize, 1)));
+        updateReadout(true);
+        audio.preloadWindow(state.total, state.stepSize);
+
+        const seq = [{ key: `num_${state.total}`, text: numberToWords(state.total) }];
+        if (state.total >= 3 && state.total <= 10) {
+          seq.push({ key: `shape_${state.total}`, text: SHAPE_NAMES[state.total].toLowerCase() });
+        }
+        const voicePromise = audio.playSequence(seq);
+
+        if (state.total === MAX_BLOCKS) {
+          runFinalePartyAndPeel(token, voicePromise);
+        } else if (state.total % 10 === 0) {
+          runMilestoneParty(token, voicePromise);
+        } else {
+          renderChute();
+          renderJoiningZone();
+        }
+      }
+
+      async function runMilestoneParty(token, voicePromise) {
+        state.phase = "party";
+        updateReadout(false);
+        renderChute();
+        renderJoiningZone();
+        setPhaseBanner("party", `🎉 ${state.total}! Awesome ten — dance party! 🎉`);
+
+        await voicePromise;
+        if (token !== state.sessionToken) return;
+        await sleep(220);
+        if (token !== state.sessionToken) return;
+
+        confetti.burst(115);
+        sfx.playParty();
+        const pv = audio.playVoice("party_10", "Awesome ten! Dance party!");
+        await sleep(600);
+        if (token !== state.sessionToken) return;
+        confetti.rain(40);
+        await pv;
+        if (token !== state.sessionToken) return;
+        await sleep(1050);
+        if (token !== state.sessionToken) return;
+
+        state.phase = "idle";
+        setPhaseBanner("", "");
+        updateReadout(false);
+        renderChute();
+        renderJoiningZone();
+      }
+
+      async function runPeelSequence(token, isFinale = false) {
+        state.phase = "peeling";
+        updateReadout(false);
+        setPhaseBanner("peeling", "⬇️ Let's count back down!");
+        renderChute();
+        renderJoiningZone();
+
+        await audio.playVoice("peel", "Let's count back down!");
+        if (token !== state.sessionToken) return;
+        await sleep(280);
+        if (token !== state.sessionToken) return;
+
+        const peelStep =
+          state.total >= 20
+            ? (state.total % state.stepSize === 0 && state.total / state.stepSize <= 20 ? state.stepSize : 10)
+            : (state.stepSize <= state.total && state.total % state.stepSize === 0 ? state.stepSize : 1);
+
+        while (state.total > 0) {
+          if (token !== state.sessionToken) return;
+          const removeN = Math.min(peelStep, state.total);
+          state.total -= removeN;
+          arena.removeBlocks(removeN);
+          sfx.playPeel(Math.floor(state.total / Math.max(peelStep, 1)));
+
+          if (state.total > 0) {
+            state.lastWord = numberToWords(state.total).toUpperCase();
+            updateReadout(true);
+            const t0 = performance.now();
+            await audio.playVoice(`num_${state.total}`, numberToWords(state.total));
+            if (token !== state.sessionToken) return;
+            const elapsed = performance.now() - t0;
+            const waitMs = state.muted ? Math.max(0, 560 - elapsed) : 200;
+            if (waitMs > 0) await sleep(waitMs);
+          } else {
+            state.lastWord = "ZERO";
+            updateReadout(true, "ZERO");
+            setPhaseBanner("done", isFinale ? "🌟 One hundred to zero! Amazing!" : "🌟 All counted down!");
+            sfx.playDone();
+            await sleep(950);
+          }
+        }
+
+        if (token !== state.sessionToken) return;
+        state.phase = "idle";
+        setPhaseBanner("", "");
+        updateReadout(false);
+        renderChute();
+        renderJoiningZone();
+      }
+
+      async function runFinalePartyAndPeel(token, voicePromise) {
+        state.phase = "finale";
+        updateReadout(false);
+        renderChute();
+        renderJoiningZone();
+        setPhaseBanner("finale", "🏆 100! MEGA DANCE PARTY! 🏆");
+
+        await voicePromise;
+        if (token !== state.sessionToken) return;
+        await sleep(260);
+        if (token !== state.sessionToken) return;
+
+        confetti.burst(170);
+        sfx.playFinale();
+        const fv = audio.playVoice("party_100", "One hundred! Mega dance party!");
+        await sleep(750);
+        if (token !== state.sessionToken) return;
+        confetti.rain(80);
+        await sleep(750);
+        if (token !== state.sessionToken) return;
+        confetti.burst(130);
+        await fv;
+        if (token !== state.sessionToken) return;
+        await sleep(1400);
+        if (token !== state.sessionToken) return;
+
+        await runPeelSequence(token, true);
+      }
+
+      /* ---------------------------------------------------------------
+         Top Bar Actions: Peel, Reset & Sound Toggle
+      --------------------------------------------------------------- */
+      peelBtn.addEventListener("click", () => {
+        if (state.phase !== "idle" || state.total === 0) return;
+        state.sessionToken += 1;
+        runPeelSequence(state.sessionToken, false);
+      });
+
+      resetBtn.addEventListener("click", () => {
+        state.sessionToken += 1;
+        state.total = 0;
+        state.phase = "idle";
+        state.lastWord = "READY!";
+        audio.stopAll();
+        confetti.clear();
+        arena.clearAll();
+        setPhaseBanner("", "");
+        updateReadout(false, "READY!");
+        renderChute();
+        renderJoiningZone();
+        sfx.playModeSwitch();
+        toolbarStatus.textContent = "Main Arena reset to 0";
+      });
+
+      soundBtn.addEventListener("click", () => {
+        state.muted = !state.muted;
+        const soundOn = !state.muted;
+        audio.setMuted(state.muted);
+        sfx.setMuted(state.muted);
+        soundBtn.setAttribute("aria-pressed", String(soundOn));
+        soundIconOn.hidden = !soundOn;
+        soundIconOff.hidden = soundOn;
+        soundLabel.textContent = soundOn ? "On" : "Off";
+        toolbarStatus.textContent = soundOn ? "Sound on" : "Sound off";
+        if (soundOn) sfx.playModeSwitch();
+      });
+
+      /* ---------------------------------------------------------------
+         Pointer Gaze Tracking & Roving-Tabindex Toolbar Fallback
+      --------------------------------------------------------------- */
+      window.addEventListener(
+        "pointermove",
+        (e) => arena.setPointer(e.clientX, e.clientY),
+        { passive: true }
+      );
+
+      if (!("focusGroup" in HTMLElement.prototype)) {
+        const items = Array.from(toolbar.querySelectorAll("button"));
+        items.forEach((b, i) => { b.tabIndex = i === 0 ? 0 : -1; });
+        toolbar.addEventListener("focusin", ({ target }) => {
+          if (items.includes(target)) items.forEach((b) => { b.tabIndex = b === target ? 0 : -1; });
+        });
+        toolbar.addEventListener("keydown", (e) => {
+          const idx = items.indexOf(document.activeElement);
+          if (idx === -1) return;
+          const rtl = getComputedStyle(toolbar).direction === "rtl";
+          let next = -1;
+          if (e.key === "ArrowRight") next = (idx + (rtl ? -1 : 1) + items.length) % items.length;
+          else if (e.key === "ArrowLeft") next = (idx + (rtl ? 1 : -1) + items.length) % items.length;
+          else if (e.key === "Home") next = 0;
+          else if (e.key === "End") next = items.length - 1;
+          if (next !== -1) { e.preventDefault(); items[next].focus(); }
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         Initialize App
+      --------------------------------------------------------------- */
+      audio.preloadCore();
+      audio.preloadWindow(0, 1);
+      updateReadout(false, "READY!");
+      renderJoiningZone();
+      renderChute();
+
+      window.__LOOKIE_CUBES__ = {
+        getState: () => ({
+          stepSize: state.stepSize,
+          total: state.total,
+          zoneCount: state.zoneCount,
+          zoneDeployed: state.zoneDeployed,
+          phase: state.phase,
+          muted: state.muted,
+        }),
+        computeLayout,
+        drawMagneticCube,
+        getCachedAudioKeys: () => Array.from(audio.cache.keys()),
+      };
+    })();
+  </script>
+</body>
+</html>
