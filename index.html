@@ -734,13 +734,78 @@
       100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
     }
 
+    .toolbar-separator {
+      inline-size: 2px;
+      block-size: 1.55rem;
+      border-inline-start: 2px solid var(--border-soft);
+      margin-inline: 0.08rem;
+    }
+
+    .theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 2px solid var(--border-soft);
+    }
+
+    .theme-btn {
+      appearance: none;
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      min-inline-size: 38px;
+      min-block-size: 38px;
+      padding: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+    }
+
+    @media (pointer: coarse) {
+      .theme-btn {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+      }
+    }
+
+    .theme-btn svg {
+      inline-size: 1.35rem;
+      block-size: 1.35rem;
+      display: block;
+    }
+
+    .theme-btn:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      .theme-btn:hover {
+        background: #ffffff;
+        border-color: #cbd5e1;
+      }
+    }
+
+    .theme-btn[aria-pressed="true"] {
+      background: #ffffff;
+      border-color: var(--accent-blue);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+      color: var(--ink);
+    }
+
     @media (forced-colors: active) {
-      .tool-btn, .zone-btn {
+      .tool-btn, .zone-btn, .theme-btn {
         border: 2px solid ButtonText;
         color: ButtonText;
         background: ButtonFace;
       }
-      .tool-btn[aria-pressed="true"] {
+      .tool-btn[aria-pressed="true"], .theme-btn[aria-pressed="true"] {
         background: Highlight;
         color: HighlightText;
         border-color: Highlight;
@@ -781,8 +846,40 @@
       </div>
     </div>
 
-    <!-- Minimal Arena Action Controls (Peel / Reset / Sound) -->
+    <!-- Minimal Theme Switcher + Arena Action Controls (Peel / Reset / Sound) -->
     <div role="toolbar" focusgroup="toolbar wrap" aria-label="Arena controls" class="toolbar" id="main-toolbar">
+      <div role="group" aria-label="Piece theme" class="theme-switcher">
+        <button type="button" class="theme-btn" data-theme="cubes" aria-pressed="true" aria-label="Lookie Cubes theme" title="Cubes">
+          <svg viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="3" y="5" width="22" height="18" rx="5.5" fill="#ff6b6b" stroke="#8f2020" stroke-width="2"/>
+            <circle cx="10.2" cy="14.5" r="3.4" fill="#fff" stroke="#1e2a44" stroke-width="1.4"/>
+            <circle cx="17.8" cy="14.5" r="3.4" fill="#fff" stroke="#1e2a44" stroke-width="1.4"/>
+            <circle cx="10.6" cy="14.7" r="1.6" fill="#0f172a"/>
+            <circle cx="18.2" cy="14.7" r="1.6" fill="#0f172a"/>
+          </svg>
+        </button>
+        <button type="button" class="theme-btn" data-theme="trucks" aria-pressed="false" aria-label="Monster Trucks theme" title="Monster Trucks">
+          <svg viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="3" y="9" width="14" height="7" rx="2" fill="#38bdf8" stroke="#075078" stroke-width="1.6"/>
+            <path d="M16 7h4.5l3 4.5V16H16z" fill="#38bdf8" stroke="#075078" stroke-width="1.6" stroke-linejoin="round"/>
+            <rect x="17.5" y="8.8" width="4" height="3.2" rx="0.8" fill="#e0f2fe"/>
+            <circle cx="8" cy="19.5" r="4.8" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+            <circle cx="20" cy="19.5" r="4.8" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+            <circle cx="8" cy="19.5" r="1.8" fill="#fbbf24"/>
+            <circle cx="20" cy="19.5" r="1.8" fill="#fbbf24"/>
+          </svg>
+        </button>
+        <button type="button" class="theme-btn" data-theme="dinos" aria-pressed="false" aria-label="Dinosaurs theme" title="Dinosaurs">
+          <svg viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M4 19c2-1 4-2 5-5l1-4c.6-3.2 3.2-5 6.8-5H21c2.2 0 3.5 1.5 3.5 3.5S23 12 20.5 12H18v3.5l1.5 1.5V22h-3.5v-4h-3v4H9.5v-3.5C7 19.5 5 19.5 4 19z" fill="#51cf66" stroke="#176326" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="19.5" cy="8.2" r="1.5" fill="#fff" stroke="#1e2a44" stroke-width="0.9"/>
+            <circle cx="19.9" cy="8.2" r="0.7" fill="#0f172a"/>
+          </svg>
+        </button>
+      </div>
+
+      <span role="separator" aria-orientation="vertical" class="toolbar-separator"></span>
+
       <button type="button" class="tool-btn peel-btn" id="peel-btn" aria-label="Peel blocks down to zero" title="Count back down" disabled>
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 5v14"/>
@@ -976,8 +1073,319 @@
         ctx.closePath();
       }
 
-      function drawMagneticCube(ctx, opts) {
+      /* ---------------------------------------------------------------
+         Unified Canvas Helper: drawCounterPiece(ctx, opts)
+         Themes: 'cubes' | 'trucks' | 'dinos'
+         Same bounding box, outline weight, and left/right magnetic end-caps
+         across all themes so tight edge-to-edge polygon packing stays identical.
+      --------------------------------------------------------------- */
+      const THEME_LABELS = { cubes: "Cube", trucks: "Truck", dinos: "Dino" };
+      const VALID_THEMES = ["cubes", "trucks", "dinos"];
+
+      function drawMonsterTruck(ctx, cx, cy, size, color, { dancing = false, lookX = 0 } = {}) {
+        const s = size * 0.9;
+        const left = cx - s / 2;
+        const top = cy - s / 2;
+        const strokeW = Math.max(1.1, size * 0.042);
+
+        ctx.save();
+        ctx.translate(left, top);
+        if (dancing) {
+          ctx.translate(s / 2, s / 2);
+          ctx.translate(0, -s * 0.03);
+          ctx.translate(-s / 2, -s / 2);
+        }
+
+        const wheelR = Math.max(2.6, s * 0.21);
+        const w1x = s * 0.27;
+        const w2x = s * 0.74;
+        const wy = s * 0.70;
+
+        // Lifted steel chassis & shock struts
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(s * 0.21, s * 0.50, s * 0.59, s * 0.11);
+        ctx.lineWidth = Math.max(1.0, strokeW * 0.85);
+        ctx.strokeStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.moveTo(w1x, s * 0.51); ctx.lineTo(w1x, wy);
+        ctx.moveTo(w2x, s * 0.51); ctx.lineTo(w2x, wy);
+        ctx.stroke();
+
+        // Exhaust stack behind cab
+        ctx.fillStyle = "#64748b";
+        roundRectPath(ctx, s * 0.35, s * 0.18, s * 0.08, s * 0.22, s * 0.03);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bright Monster Truck body & cab
+        ctx.beginPath();
+        ctx.moveTo(s * 0.10, s * 0.54);
+        ctx.lineTo(s * 0.10, s * 0.36);
+        ctx.lineTo(s * 0.40, s * 0.36);
+        ctx.lineTo(s * 0.47, s * 0.19);
+        ctx.lineTo(s * 0.72, s * 0.19);
+        ctx.lineTo(s * 0.83, s * 0.36);
+        ctx.lineTo(s * 0.92, s * 0.39);
+        ctx.lineTo(s * 0.92, s * 0.54);
+        ctx.closePath();
+
+        const cabGrad = ctx.createLinearGradient(0, s * 0.19, 0, s * 0.54);
+        cabGrad.addColorStop(0, color.top || color.bg);
+        cabGrad.addColorStop(1, color.bg);
+        ctx.fillStyle = cabGrad;
+        ctx.fill();
+        ctx.lineWidth = strokeW;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = color.edge;
+        ctx.stroke();
+
+        // Sky-blue cab window
+        ctx.beginPath();
+        ctx.moveTo(s * 0.48, s * 0.35);
+        ctx.lineTo(s * 0.52, s * 0.24);
+        ctx.lineTo(s * 0.69, s * 0.24);
+        ctx.lineTo(s * 0.76, s * 0.35);
+        ctx.closePath();
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fill();
+        ctx.lineWidth = Math.max(0.8, strokeW * 0.62);
+        ctx.strokeStyle = "#1e2a44";
+        ctx.stroke();
+
+        // Playful friendly eye inside window (happy ^ when dancing)
+        if (size >= 24) {
+          const ex = s * 0.64 + Math.max(-1, Math.min(1, lookX)) * s * 0.02;
+          const ey = s * 0.30;
+          if (dancing) {
+            ctx.beginPath();
+            ctx.arc(ex, ey + s * 0.015, Math.max(1.2, s * 0.042), Math.PI * 1.15, Math.PI * 1.85);
+            ctx.strokeStyle = "#1e2a44";
+            ctx.lineWidth = Math.max(1.0, strokeW * 0.7);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(ex, ey, Math.max(1.1, s * 0.036), 0, Math.PI * 2);
+            ctx.fillStyle = "#0f172a";
+            ctx.fill();
+          }
+        }
+
+        // Yellow headlight (brighter sparkle when dancing)
+        ctx.beginPath();
+        ctx.arc(s * 0.89, s * 0.45, Math.max(1.4, s * 0.055), 0, Math.PI * 2);
+        ctx.fillStyle = dancing ? "#fef08a" : "#fbbf24";
+        ctx.fill();
+        ctx.lineWidth = Math.max(0.7, strokeW * 0.45);
+        ctx.strokeStyle = "#92400e";
+        ctx.stroke();
+
+        // Oversized knobby tires with golden hubcaps
+        for (const wx of [w1x, w2x]) {
+          // Outer rubber tread knobs
+          ctx.fillStyle = "#1e293b";
+          for (let k = 0; k < 8; k += 1) {
+            const ang = (Math.PI * 2 * k) / 8 + (dancing ? 0.3 : 0);
+            const kx = wx + Math.cos(ang) * wheelR * 0.92;
+            const ky = wy + Math.sin(ang) * wheelR * 0.92;
+            ctx.beginPath();
+            ctx.arc(kx, ky, Math.max(0.9, wheelR * 0.24), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.beginPath();
+          ctx.arc(wx, wy, wheelR * 0.88, 0, Math.PI * 2);
+          ctx.fillStyle = "#334155";
+          ctx.fill();
+          ctx.lineWidth = Math.max(1.0, strokeW * 0.72);
+          ctx.strokeStyle = "#0f172a";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(wx, wy, Math.max(1.2, wheelR * 0.42), 0, Math.PI * 2);
+          ctx.fillStyle = "#fcd34d";
+          ctx.fill();
+          ctx.strokeStyle = "#b45309";
+          ctx.lineWidth = Math.max(0.7, strokeW * 0.48);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawDino(ctx, cx, cy, size, color, variant = 0, { dancing = false, lookX = 0, lookY = 0 } = {}) {
+        const s = size * 0.88;
+        const left = cx - s / 2;
+        const top = cy - s / 2;
+        const strokeW = Math.max(1.1, size * 0.044);
+        const species = ((variant % 3) + 3) % 3;
+
+        ctx.save();
+        ctx.translate(left, top);
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        const bodyGrad = ctx.createLinearGradient(0, s * 0.12, 0, s * 0.88);
+        bodyGrad.addColorStop(0, color.top || color.bg);
+        bodyGrad.addColorStop(1, color.bg);
+
+        let eyeX = s * 0.68;
+        let eyeY = s * 0.29;
+
+        if (species === 0) {
+          // T-Rex: upright friendly silhouette with chunky snout & tail
+          ctx.beginPath();
+          ctx.moveTo(s * 0.08, s * 0.67);
+          ctx.quadraticCurveTo(s * 0.24, s * 0.64, s * 0.30, s * 0.48);
+          ctx.quadraticCurveTo(s * 0.35, s * 0.17, s * 0.56, s * 0.16);
+          ctx.lineTo(s * 0.78, s * 0.16);
+          ctx.quadraticCurveTo(s * 0.91, s * 0.17, s * 0.90, s * 0.32);
+          ctx.quadraticCurveTo(s * 0.89, s * 0.42, s * 0.73, s * 0.42);
+          ctx.lineTo(s * 0.63, s * 0.42);
+          ctx.lineTo(s * 0.63, s * 0.50);
+          ctx.lineTo(s * 0.73, s * 0.54);
+          ctx.lineTo(s * 0.69, s * 0.61);
+          ctx.lineTo(s * 0.61, s * 0.58);
+          ctx.lineTo(s * 0.61, s * 0.87);
+          ctx.lineTo(s * 0.47, s * 0.87);
+          ctx.lineTo(s * 0.47, s * 0.72);
+          ctx.lineTo(s * 0.38, s * 0.72);
+          ctx.lineTo(s * 0.38, s * 0.87);
+          ctx.lineTo(s * 0.24, s * 0.87);
+          ctx.lineTo(s * 0.24, s * 0.73);
+          ctx.quadraticCurveTo(s * 0.12, s * 0.74, s * 0.08, s * 0.67);
+          ctx.closePath();
+          ctx.fillStyle = bodyGrad;
+          ctx.fill();
+          ctx.lineWidth = strokeW;
+          ctx.strokeStyle = color.edge;
+          ctx.stroke();
+
+          eyeX = s * 0.67;
+          eyeY = s * 0.27;
+        } else if (species === 1) {
+          // Triceratops: sturdy body, scalloped frill & cream horns
+          // Horns drawn behind/into frill edge
+          ctx.fillStyle = "#fef9c3";
+          ctx.strokeStyle = "#854d0e";
+          ctx.lineWidth = Math.max(0.8, strokeW * 0.62);
+          ctx.beginPath();
+          ctx.moveTo(s * 0.66, s * 0.34);
+          ctx.lineTo(s * 0.87, s * 0.23);
+          ctx.lineTo(s * 0.74, s * 0.40);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(s * 0.82, s * 0.50);
+          ctx.lineTo(s * 0.92, s * 0.42);
+          ctx.lineTo(s * 0.87, s * 0.55);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Scalloped frill + body + legs
+          ctx.beginPath();
+          ctx.moveTo(s * 0.08, s * 0.70);
+          ctx.quadraticCurveTo(s * 0.22, s * 0.42, s * 0.48, s * 0.41);
+          ctx.quadraticCurveTo(s * 0.50, s * 0.19, s * 0.66, s * 0.24);
+          ctx.quadraticCurveTo(s * 0.74, s * 0.28, s * 0.74, s * 0.41);
+          ctx.quadraticCurveTo(s * 0.90, s * 0.43, s * 0.90, s * 0.59);
+          ctx.quadraticCurveTo(s * 0.89, s * 0.68, s * 0.70, s * 0.68);
+          ctx.lineTo(s * 0.68, s * 0.86);
+          ctx.lineTo(s * 0.54, s * 0.86);
+          ctx.lineTo(s * 0.53, s * 0.72);
+          ctx.lineTo(s * 0.35, s * 0.72);
+          ctx.lineTo(s * 0.34, s * 0.86);
+          ctx.lineTo(s * 0.20, s * 0.86);
+          ctx.lineTo(s * 0.20, s * 0.72);
+          ctx.quadraticCurveTo(s * 0.11, s * 0.74, s * 0.08, s * 0.70);
+          ctx.closePath();
+          ctx.fillStyle = bodyGrad;
+          ctx.fill();
+          ctx.lineWidth = strokeW;
+          ctx.strokeStyle = color.edge;
+          ctx.stroke();
+
+          eyeX = s * 0.73;
+          eyeY = s * 0.51;
+        } else {
+          // Stegosaurus: arched back with contrasting diamond plates
+          const plates = [
+            [s * 0.28, s * 0.44],
+            [s * 0.42, s * 0.34],
+            [s * 0.57, s * 0.36],
+          ];
+          ctx.fillStyle = "#fde047";
+          ctx.strokeStyle = "#a16207";
+          ctx.lineWidth = Math.max(0.8, strokeW * 0.62);
+          for (const [px, py] of plates) {
+            ctx.beginPath();
+            ctx.moveTo(px, py - s * 0.16);
+            ctx.lineTo(px + s * 0.09, py);
+            ctx.lineTo(px, py + s * 0.09);
+            ctx.lineTo(px - s * 0.09, py);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(s * 0.07, s * 0.69);
+          ctx.quadraticCurveTo(s * 0.24, s * 0.36, s * 0.50, s * 0.35);
+          ctx.quadraticCurveTo(s * 0.69, s * 0.36, s * 0.76, s * 0.52);
+          ctx.quadraticCurveTo(s * 0.91, s * 0.48, s * 0.92, s * 0.61);
+          ctx.quadraticCurveTo(s * 0.91, s * 0.70, s * 0.72, s * 0.70);
+          ctx.lineTo(s * 0.68, s * 0.86);
+          ctx.lineTo(s * 0.55, s * 0.86);
+          ctx.lineTo(s * 0.53, s * 0.74);
+          ctx.lineTo(s * 0.37, s * 0.74);
+          ctx.lineTo(s * 0.35, s * 0.86);
+          ctx.lineTo(s * 0.22, s * 0.86);
+          ctx.lineTo(s * 0.22, s * 0.72);
+          ctx.quadraticCurveTo(s * 0.12, s * 0.73, s * 0.07, s * 0.69);
+          ctx.closePath();
+          ctx.fillStyle = bodyGrad;
+          ctx.fill();
+          ctx.lineWidth = strokeW;
+          ctx.strokeStyle = color.edge;
+          ctx.stroke();
+
+          eyeX = s * 0.80;
+          eyeY = s * 0.57;
+        }
+
+        // Cute Dino eye (happy ^ when dancing)
+        const er = Math.max(2.0, s * 0.082);
+        if (dancing) {
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY + er * 0.3, er * 0.8, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.lineWidth = Math.max(1.2, strokeW * 0.95);
+          ctx.strokeStyle = "#1e2a44";
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY, er, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = Math.max(0.9, strokeW * 0.58);
+          ctx.strokeStyle = "#1e2a44";
+          ctx.stroke();
+
+          const pr = Math.max(1.0, er * 0.54);
+          const gx = Math.max(-1, Math.min(1, lookX)) * er * 0.22;
+          const gy = Math.max(-1, Math.min(1, lookY)) * er * 0.22;
+          ctx.beginPath();
+          ctx.arc(eyeX + gx, eyeY + gy, pr, 0, Math.PI * 2);
+          ctx.fillStyle = "#0f172a";
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawCounterPiece(ctx, opts) {
         const {
+          theme = "cubes",
+          variant = 0,
           x = 0,
           y = 0,
           size = 48,
@@ -1013,7 +1421,7 @@
         const left = -bodyW / 2;
         const top = -bodyH / 2;
 
-        // Golden aura behind every 10th milestone cube
+        // Golden aura behind every 10th milestone piece
         if (highlight) {
           ctx.save();
           ctx.shadowColor = "rgba(251, 191, 36, 0.85)";
@@ -1038,7 +1446,6 @@
         ctx.strokeStyle = "#1e3a8a";
         ctx.stroke();
 
-        // Blue cap specular glint
         roundRectPath(ctx, lCapX + capW * 0.22, lCapY + capH * 0.16, capW * 0.26, capH * 0.4, 2);
         ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
         ctx.fill();
@@ -1057,7 +1464,6 @@
         ctx.strokeStyle = "#7f1d1d";
         ctx.stroke();
 
-        // Red cap specular glint
         roundRectPath(ctx, rCapX + capW * 0.46, rCapY + capH * 0.16, capW * 0.26, capH * 0.4, 2);
         ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
         ctx.fill();
@@ -1067,35 +1473,43 @@
         ctx.fillStyle = highlight ? "#b45309" : color.shade;
         ctx.fill();
 
-        // --- Main Toy Body with Glossy Bevel Gradient ---
+        // --- Main Tile / Cube Body ---
         roundRectPath(ctx, left, top, bodyW, bodyH, radius);
         const bodyGrad = ctx.createLinearGradient(0, top, 0, top + bodyH);
-        bodyGrad.addColorStop(0, color.top || color.bg);
-        bodyGrad.addColorStop(0.52, color.bg);
-        bodyGrad.addColorStop(1, color.shade);
+        if (theme === "cubes") {
+          bodyGrad.addColorStop(0, color.top || color.bg);
+          bodyGrad.addColorStop(0.52, color.bg);
+          bodyGrad.addColorStop(1, color.shade);
+        } else {
+          // Clean glossy magnetic backing tile for Monster Trucks & Dinosaurs
+          bodyGrad.addColorStop(0, "#ffffff");
+          bodyGrad.addColorStop(0.68, "#f1f5f9");
+          bodyGrad.addColorStop(1, "#e2e8f0");
+        }
         ctx.fillStyle = bodyGrad;
         ctx.fill();
 
-        // Clip internal details to rounded body
+        // Clip internal artwork to rounded tile body
         ctx.save();
         roundRectPath(ctx, left, top, bodyW, bodyH, radius);
         ctx.clip();
 
-        // Embossed fused-segment seams & toy dimples for multi-cube rods
         if (count > 1) {
           for (let i = 1; i < count; i += 1) {
             const sx = left + i * size;
-            ctx.fillStyle = "rgba(30, 42, 68, 0.18)";
+            ctx.fillStyle = theme === "cubes" ? "rgba(30, 42, 68, 0.18)" : "rgba(30, 42, 68, 0.12)";
             ctx.fillRect(sx - 1, top, 2, bodyH);
-            ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+            ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
             ctx.fillRect(sx + 1, top, 1.5, bodyH);
           }
-          for (let i = 0; i < count; i += 1) {
-            const cxSeg = left + i * size + size / 2;
-            const dSize = size * 0.28;
-            roundRectPath(ctx, cxSeg - dSize / 2, -dSize / 2, dSize, dSize, dSize * 0.28);
-            ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-            ctx.fill();
+          if (theme === "cubes") {
+            for (let i = 0; i < count; i += 1) {
+              const cxSeg = left + i * size + size / 2;
+              const dSize = size * 0.28;
+              roundRectPath(ctx, cxSeg - dSize / 2, -dSize / 2, dSize, dSize, dSize * 0.28);
+              ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+              ctx.fill();
+            }
           }
         }
 
@@ -1103,57 +1517,71 @@
         const glossH = Math.max(4, bodyH * 0.25);
         roundRectPath(ctx, left + size * 0.12, top + size * 0.09, bodyW - size * 0.24, glossH, glossH / 2);
         const glossGrad = ctx.createLinearGradient(0, top, 0, top + glossH + size * 0.09);
-        glossGrad.addColorStop(0, "rgba(255, 255, 255, 0.56)");
+        glossGrad.addColorStop(0, theme === "cubes" ? "rgba(255, 255, 255, 0.56)" : "rgba(255, 255, 255, 0.8)");
         glossGrad.addColorStop(1, "rgba(255, 255, 255, 0.06)");
         ctx.fillStyle = glossGrad;
         ctx.fill();
 
+        // Theme-specific center artwork
+        if (theme === "trucks") {
+          for (let i = 0; i < count; i += 1) {
+            const segCx = left + i * size + size / 2;
+            drawMonsterTruck(ctx, segCx, 0, size, color, { dancing, lookX });
+          }
+        } else if (theme === "dinos") {
+          for (let i = 0; i < count; i += 1) {
+            const segCx = left + i * size + size / 2;
+            drawDino(ctx, segCx, 0, size, color, variant + i, { dancing, lookX, lookY });
+          }
+        }
+
         ctx.restore();
 
-        // Bold outer outline stroke
+        // Bold outer outline stroke (shared across all themes)
         roundRectPath(ctx, left, top, bodyW, bodyH, radius);
         ctx.lineWidth = strokeW;
         ctx.strokeStyle = highlight ? "#b45309" : color.edge;
         ctx.stroke();
 
-        // --- Larger Expressive Lookie Eyes ---
-        const eyeR = Math.max(4.0, size * 0.195);
-        const eyeGap = Math.max(1.5, eyeR * 0.28);
-        const eyeY = size * 0.04;
-        const eyeCenters = [-(eyeR + eyeGap / 2), eyeR + eyeGap / 2];
+        // Cube theme expressive Lookie Eyes
+        if (theme === "cubes") {
+          const eyeR = Math.max(4.0, size * 0.195);
+          const eyeGap = Math.max(1.5, eyeR * 0.28);
+          const eyeY = size * 0.04;
+          const eyeCenters = [-(eyeR + eyeGap / 2), eyeR + eyeGap / 2];
 
-        for (const ex of eyeCenters) {
-          if (dancing) {
-            ctx.beginPath();
-            ctx.arc(ex, eyeY + eyeR * 0.22, eyeR * 0.68, Math.PI * 1.12, Math.PI * 1.88, false);
-            ctx.lineWidth = Math.max(2, size * 0.075);
-            ctx.lineCap = "round";
-            ctx.strokeStyle = "#1e2a44";
-            ctx.stroke();
-          } else {
-            ctx.beginPath();
-            ctx.arc(ex, eyeY, eyeR, 0, Math.PI * 2);
-            ctx.fillStyle = "#ffffff";
-            ctx.fill();
-            ctx.lineWidth = Math.max(1.3, size * 0.046);
-            ctx.strokeStyle = "#1e2a44";
-            ctx.stroke();
+          for (const ex of eyeCenters) {
+            if (dancing) {
+              ctx.beginPath();
+              ctx.arc(ex, eyeY + eyeR * 0.22, eyeR * 0.68, Math.PI * 1.12, Math.PI * 1.88, false);
+              ctx.lineWidth = Math.max(2, size * 0.075);
+              ctx.lineCap = "round";
+              ctx.strokeStyle = "#1e2a44";
+              ctx.stroke();
+            } else {
+              ctx.beginPath();
+              ctx.arc(ex, eyeY, eyeR, 0, Math.PI * 2);
+              ctx.fillStyle = "#ffffff";
+              ctx.fill();
+              ctx.lineWidth = Math.max(1.3, size * 0.046);
+              ctx.strokeStyle = "#1e2a44";
+              ctx.stroke();
 
-            const pupilR = eyeR * 0.56;
-            const maxGaze = eyeR * 0.24;
-            const px = ex + Math.max(-1, Math.min(1, lookX)) * maxGaze;
-            const py = eyeY + Math.max(-1, Math.min(1, lookY)) * maxGaze;
+              const pupilR = eyeR * 0.56;
+              const maxGaze = eyeR * 0.24;
+              const px = ex + Math.max(-1, Math.min(1, lookX)) * maxGaze;
+              const py = eyeY + Math.max(-1, Math.min(1, lookY)) * maxGaze;
 
-            ctx.beginPath();
-            ctx.arc(px, py, pupilR, 0, Math.PI * 2);
-            ctx.fillStyle = "#0f172a";
-            ctx.fill();
+              ctx.beginPath();
+              ctx.arc(px, py, pupilR, 0, Math.PI * 2);
+              ctx.fillStyle = "#0f172a";
+              ctx.fill();
 
-            // Primary bright catchlight
-            ctx.beginPath();
-            ctx.arc(px + pupilR * 0.34, py - pupilR * 0.34, Math.max(1.0, pupilR * 0.34), 0, Math.PI * 2);
-            ctx.fillStyle = "#ffffff";
-            ctx.fill();
+              ctx.beginPath();
+              ctx.arc(px + pupilR * 0.34, py - pupilR * 0.34, Math.max(1.0, pupilR * 0.34), 0, Math.PI * 2);
+              ctx.fillStyle = "#ffffff";
+              ctx.fill();
+            }
           }
         }
 
@@ -1178,7 +1606,7 @@
           ctx.fillText(highlightLabel, 0, by + ph / 2 + 0.5);
         }
 
-        // --- Optional Value Badge (solo chute / drag proxy cubes) ---
+        // --- Optional Value Badge (solo chute / rod / drag proxy) ---
         if (showBadge) {
           const text = badgeText || `+${count}`;
           const fs = Math.max(11, Math.min(14, size * 0.3));
@@ -1203,7 +1631,9 @@
         ctx.restore();
       }
 
-      function createRodCanvas({ count, size, color, showBadge = false, badgeText = null, scale = 1 }) {
+      const drawMagneticCube = drawCounterPiece;
+
+      function createRodCanvas({ count, size, color, theme = "cubes", variant = 0, showBadge = false, badgeText = null, scale = 1 }) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const capW = Math.max(4.5, size * 0.14);
         const padX = Math.ceil(capW + 14);
@@ -1220,7 +1650,9 @@
 
         const ctx = canvas.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawMagneticCube(ctx, {
+        drawCounterPiece(ctx, {
+          theme,
+          variant,
           x: cssW / 2,
           y: padTop + size / 2 - 2,
           size,
@@ -1541,10 +1973,42 @@
           osc.stop(t0 + duration + 0.02);
         }
 
-        playSnap(idx) {
-          this._tone(1050, 0, 0.04, "square", 0.04);
-          this._tone(175, 0.01, 0.06, "sine", 0.11);
-          this._tone(this.scale[Math.abs(idx) % this.scale.length], 0.02, 0.22, "triangle", 0.13);
+        _sweepTone(fStart, fEnd, startOffset, duration, type = "sawtooth", gainPeak = 0.08) {
+          const ctx = this._ensureCtx();
+          if (!ctx) return;
+          const t0 = ctx.currentTime + startOffset;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(fStart, t0);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), t0 + duration);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.014);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + duration + 0.02);
+        }
+
+        playSnap(idx, theme = "cubes") {
+          const note = this.scale[Math.abs(idx) % this.scale.length];
+          if (theme === "trucks") {
+            // Short playful rev + horn/marimba blip
+            this._sweepTone(95, 185, 0, 0.11, "sawtooth", 0.045);
+            this._tone(note * 1.12, 0.045, 0.11, "triangle", 0.1);
+            this._tone(note, 0.02, 0.18, "sine", 0.1);
+          } else if (theme === "dinos") {
+            // Cute mini stomp thump + happy chirp
+            this._sweepTone(125, 55, 0, 0.09, "sine", 0.15);
+            this._sweepTone(560, 900, 0.03, 0.08, "triangle", 0.08);
+            this._tone(note, 0.025, 0.2, "triangle", 0.1);
+          } else {
+            // Crisp magnetic clack
+            this._tone(1050, 0, 0.04, "square", 0.04);
+            this._tone(175, 0.01, 0.06, "sine", 0.11);
+            this._tone(note, 0.02, 0.22, "triangle", 0.13);
+          }
         }
 
         playFuse(size) {
@@ -1698,6 +2162,7 @@
           this.width = 400;
           this.height = 360;
           this.layoutMode = "empty";
+          this.theme = "cubes";
           this.dancing = false;
           this.rafId = 0;
           this.time = 0;
@@ -1735,6 +2200,13 @@
           this.pointer.y = clientY - r.top;
           this.pointer.active = true;
           if (!this.rafId && this.blocks.length > 0 && !prefersReducedMotion()) {
+            this._renderFrame();
+          }
+        }
+
+        setTheme(nextTheme) {
+          this.theme = VALID_THEMES.includes(nextTheme) ? nextTheme : "cubes";
+          if (this.blocks.length > 0 || this.peeling.length > 0) {
             this._renderFrame();
           }
         }
@@ -1960,7 +2432,9 @@
             }
 
             const isTenth = b.num % 10 === 0;
-            drawMagneticCube(ctx, {
+            drawCounterPiece(ctx, {
+              theme: this.theme,
+              variant: b.num - 1,
               x: b.x,
               y: b.y + danceY,
               size: b.size,
@@ -1977,13 +2451,15 @@
             });
           };
 
-          // Layer 2: Unified magnetic cubes (10th milestone cubes drawn on top)
+          // Layer 2: Unified magnetic pieces (10th milestone pieces drawn on top)
           for (const b of drawOrder) renderBlock(b);
           for (const b of highlighted) renderBlock(b);
 
-          // Layer 3: Peeling-off cubes
+          // Layer 3: Peeling-off pieces
           for (const p of this.peeling) {
-            drawMagneticCube(ctx, {
+            drawCounterPiece(ctx, {
+              theme: this.theme,
+              variant: p.num - 1,
               x: p.x,
               y: p.y,
               size: p.size,
@@ -2050,6 +2526,7 @@
          Joining Zone is the single source of truth for stepSize.
       --------------------------------------------------------------- */
       const toolbar = document.getElementById("main-toolbar");
+      const themeButtons = Array.from(document.querySelectorAll(".theme-btn"));
       const peelBtn = document.getElementById("peel-btn");
       const resetBtn = document.getElementById("reset-btn");
       const soundBtn = document.getElementById("sound-btn");
@@ -2088,6 +2565,7 @@
       );
 
       const state = {
+        theme: "cubes",
         stepSize: 1,
         total: 0,
         zoneCount: 0,
@@ -2204,6 +2682,8 @@
           count: state.zoneCount,
           size: getRodSizeForContainer(state.zoneCount, bayW),
           color: ROD_PALETTE[Math.max(0, state.zoneCount - 1) % ROD_PALETTE.length],
+          theme: state.theme,
+          variant: 0,
           showBadge: state.zoneCount >= 2,
           badgeText: `+${state.zoneCount}`,
         });
@@ -2262,6 +2742,8 @@
           count: 1,
           size: getRodSizeForContainer(1, mouthW),
           color,
+          theme: state.theme,
+          variant: state.total,
           showBadge: true,
           badgeText: "+1",
         });
@@ -2325,6 +2807,8 @@
               count,
               size: getRodSizeForContainer(count, 260),
               color,
+              theme: state.theme,
+              variant: source === "zone" ? 0 : state.total,
               showBadge: true,
               badgeText: source === "zone" ? `+${count}` : "+1",
               scale: 1.04,
@@ -2407,7 +2891,7 @@
           sfx.playFuse(state.zoneCount);
           audio.playVoice("zone_fused", "Magnetic rod ready!");
         } else {
-          sfx.playSnap(state.zoneCount - 1);
+          sfx.playSnap(state.zoneCount - 1, state.theme);
         }
         toolbarStatus.textContent = `Joining Zone rod size is now ${state.zoneCount}`;
       }
@@ -2455,7 +2939,7 @@
         arena.addBlocks(added, originPt);
         if (originPt) emitSparks(originPt, ROD_PALETTE[(state.total - 1) % ROD_PALETTE.length].bg);
 
-        sfx.playSnap(Math.floor((state.total - 1) / Math.max(state.stepSize, 1)));
+        sfx.playSnap(Math.floor((state.total - 1) / Math.max(state.stepSize, 1)), state.theme);
         updateReadout(true);
         audio.preloadWindow(state.total, state.stepSize);
 
@@ -2585,6 +3069,27 @@
       }
 
       /* ---------------------------------------------------------------
+         Theme Switching (Never resets count or stepSize)
+      --------------------------------------------------------------- */
+      function setTheme(nextTheme) {
+        if (!VALID_THEMES.includes(nextTheme)) return;
+        state.theme = nextTheme;
+        themeButtons.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.theme === nextTheme));
+        });
+        zoneAddBtn.textContent = `+1 ${THEME_LABELS[nextTheme]}`;
+        arena.setTheme(nextTheme);
+        renderChute();
+        renderJoiningZone();
+        sfx.playSnap(0, nextTheme);
+        toolbarStatus.textContent = `${THEME_LABELS[nextTheme]} theme selected`;
+      }
+
+      themeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => setTheme(btn.dataset.theme));
+      });
+
+      /* ---------------------------------------------------------------
          Top Bar Actions: Peel, Reset & Sound Toggle
       --------------------------------------------------------------- */
       peelBtn.addEventListener("click", () => {
@@ -2661,6 +3166,7 @@
 
       window.__LOOKIE_CUBES__ = {
         getState: () => ({
+          theme: state.theme,
           stepSize: state.stepSize,
           total: state.total,
           zoneCount: state.zoneCount,
@@ -2669,7 +3175,9 @@
           muted: state.muted,
         }),
         computeLayout,
+        drawCounterPiece,
         drawMagneticCube,
+        setTheme,
         getCachedAudioKeys: () => Array.from(audio.cache.keys()),
       };
     })();
