@@ -623,7 +623,7 @@
     }
 
     /* =============================================
-       Chute Panel (Dispenses stepSize rod via Canvas)
+       Chute Panel (Always dispenses 1 single block)
        ============================================= */
     .chute-panel {
       background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
@@ -631,19 +631,6 @@
       padding: 0.8rem 0.85rem 0.85rem;
       gap: 0.45rem;
     }
-
-    .chute-step-badge {
-      font-size: 0.78rem;
-      font-weight: 900;
-      color: #1e3a8a;
-      background: #fef08a;
-      border: 2px solid #eab308;
-      border-radius: 999px;
-      padding: 0.1rem 0.5rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .chute-step-badge[hidden] { display: none; }
 
     .chute-mouth {
       inline-size: 100%;
@@ -855,8 +842,8 @@
             <button type="button" class="zone-btn zone-add-btn" id="zone-add-btn" title="Add 1 cube to Joining Zone">
               +1 Cube
             </button>
-            <button type="button" class="zone-btn zone-clear-btn" id="clear-zone-btn" title="Reset step size back to 1">
-              Reset to 1
+            <button type="button" class="zone-btn zone-clear-btn" id="clear-zone-btn" title="Clear Joining Zone">
+              Clear Zone
             </button>
           </div>
         </section>
@@ -867,10 +854,9 @@
               <span aria-hidden="true">🚀</span>
               <span>Chute</span>
             </h3>
-            <span class="chute-step-badge" id="chute-step-badge" hidden>×2</span>
           </div>
           <div class="chute-mouth" id="chute-mouth"></div>
-          <p class="chute-hint" id="chute-hint">Tap to add to Arena, or drag to Joining Zone!</p>
+          <p class="chute-hint" id="chute-hint">Tap to add 1 to Arena, or drag to Joining Zone!</p>
         </section>
       </div>
 
@@ -2090,7 +2076,6 @@
 
       const chuteMouth = document.getElementById("chute-mouth");
       const chuteHint = document.getElementById("chute-hint");
-      const chuteStepBadge = document.getElementById("chute-step-badge");
 
       const audio = new AudioManager();
       const sfx = new SfxEngine();
@@ -2154,12 +2139,6 @@
         return Math.max(17, Math.min(ideal, maxFit));
       }
 
-      function syncChuteBadge() {
-        const show = state.stepSize > 1;
-        chuteStepBadge.hidden = !show;
-        if (show) chuteStepBadge.textContent = `×${state.stepSize}`;
-      }
-
       function updateReadout(pop = false, overrideWord = null) {
         readoutNum.textContent = String(state.total);
         if (overrideWord !== null) {
@@ -2196,16 +2175,15 @@
 
       function renderJoiningZone() {
         zoneBay.innerHTML = "";
-        syncChuteBadge();
 
         if (state.zoneCount === 0) {
           zoneBadge.textContent = "Empty";
           zoneBadge.dataset.empty = "true";
           const p = document.createElement("p");
           p.className = "zone-placeholder";
-          p.textContent = "Drag cubes here to fuse a custom rod, then drag it into the Main Arena!";
+          p.textContent = "Drag cubes from the Chute here to fuse a multi-block rod!";
           zoneBay.appendChild(p);
-          clearZoneBtn.disabled = state.stepSize === 1;
+          clearZoneBtn.disabled = true;
           zoneAddBtn.disabled = state.phase !== "idle";
           return;
         }
@@ -2219,30 +2197,33 @@
         btn.type = "button";
         btn.className = "rod-btn";
         btn.id = "zone-rod-btn";
-        btn.setAttribute("aria-label", `Drag fused rod of ${state.zoneCount} to Main Arena`);
+        btn.setAttribute("aria-label", `Pull fused rod of ${state.zoneCount} into Main Arena`);
 
         const bayW = Math.max(210, zoneBay.clientWidth || 240);
         const canvas = createRodCanvas({
           count: state.zoneCount,
           size: getRodSizeForContainer(state.zoneCount, bayW),
           color: ROD_PALETTE[Math.max(0, state.zoneCount - 1) % ROD_PALETTE.length],
-          showBadge: false,
+          showBadge: state.zoneCount >= 2,
+          badgeText: `+${state.zoneCount}`,
         });
         btn.appendChild(canvas);
         attachDraggableRod(btn, { source: "zone", getCount: () => state.zoneCount });
         zoneBay.appendChild(btn);
 
         const tag = document.createElement("span");
-        tag.className = state.zoneDeployed ? "zone-active-tag" : "zone-placeholder";
-        tag.textContent = state.zoneDeployed
-          ? `Active in Chute (×${state.stepSize})`
-          : "Drag to Main Arena to lock this step!";
+        if (state.zoneCount === 1) {
+          tag.className = "zone-placeholder";
+          tag.textContent = "Drag more from Chute to fuse, or pull to Arena (+1)!";
+        } else {
+          tag.className = "zone-active-tag";
+          tag.textContent = `Pull to Arena to add +${state.zoneCount}!`;
+        }
         zoneBay.appendChild(tag);
       }
 
       function renderChute() {
         chuteMouth.innerHTML = "";
-        syncChuteBadge();
 
         if (state.phase === "party" || state.phase === "finale") {
           const msg = document.createElement("span");
@@ -2273,25 +2254,22 @@
         btn.type = "button";
         btn.className = "rod-btn";
         btn.id = "chute-rod-btn";
-        btn.setAttribute("aria-label", `Add rod of ${state.stepSize} to Main Arena or drag to Joining Zone`);
+        btn.setAttribute("aria-label", "Add 1 block to Main Arena or drag to Joining Zone");
 
         const mouthW = Math.max(210, chuteMouth.clientWidth || 240);
-        const color = ROD_PALETTE[Math.floor(state.total / Math.max(state.stepSize, 1)) % ROD_PALETTE.length];
+        const color = ROD_PALETTE[state.total % ROD_PALETTE.length];
         const canvas = createRodCanvas({
-          count: state.stepSize,
-          size: getRodSizeForContainer(state.stepSize, mouthW),
+          count: 1,
+          size: getRodSizeForContainer(1, mouthW),
           color,
           showBadge: true,
-          badgeText: `+${state.stepSize}`,
+          badgeText: "+1",
         });
         btn.appendChild(canvas);
-        attachDraggableRod(btn, { source: "chute", getCount: () => state.stepSize });
+        attachDraggableRod(btn, { source: "chute", getCount: () => 1 });
         chuteMouth.appendChild(btn);
 
-        chuteHint.textContent =
-          state.stepSize === 1
-            ? "Tap to add to Arena, or drag to Joining Zone!"
-            : `Tap or drag this ×${state.stepSize} rod to the Main Arena!`;
+        chuteHint.textContent = "Tap to add 1 to Arena, or drag to Joining Zone!";
       }
 
       /* ---------------------------------------------------------------
@@ -2337,18 +2315,18 @@
           if (pointerId !== e.pointerId) return;
           const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
           if (dist > 8 && !proxy) {
-            const count = getCount();
+            const count = source === "chute" ? 1 : getCount();
             const color =
               source === "zone"
                 ? ROD_PALETTE[Math.max(0, state.zoneCount - 1) % ROD_PALETTE.length]
-                : ROD_PALETTE[Math.floor(state.total / Math.max(state.stepSize, 1)) % ROD_PALETTE.length];
+                : ROD_PALETTE[state.total % ROD_PALETTE.length];
             btn.classList.add("is-dragging-source");
             proxy = createRodCanvas({
               count,
               size: getRodSizeForContainer(count, 260),
               color,
               showBadge: true,
-              badgeText: source === "zone" ? `×${count}` : `+${count}`,
+              badgeText: source === "zone" ? `+${count}` : "+1",
               scale: 1.04,
             });
             proxy.classList.add("drag-proxy");
