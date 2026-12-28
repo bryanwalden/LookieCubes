@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Pre-generate crisp, kid-friendly MP3 voice clips for Lookie Cubes using edge-tts.
 
-Generates 118 clips into audio/ (repo root, ready for Cloudflare Pages):
+Generates 124 clips into audio/ (repo root, ready for Cloudflare Pages):
   - num_1.mp3 .. num_100.mp3 (strictly lowercase plain spoken words)
   - mode_1.mp3, mode_2.mp3, mode_3.mp3, mode_4.mp3, mode_5.mp3, mode_10.mp3
   - shape_3.mp3 .. shape_10.mp3 ("triangle" .. "decagon", strictly lowercase)
   - zone_fused.mp3 ("Magnetic rod ready!")
+  - smash.mp3      ("Smash!")
+  - chop.mp3       ("Chop!")
+  - and.mp3        ("and")
+  - equal_yes.mp3  ("Equal! Both sides are the same!")
+  - left_more.mp3  ("Not equal! Left side has more!")
+  - right_more.mp3 ("Not equal! Right side has more!")
   - party_10.mp3   ("Awesome ten! Dance party!")
   - party_100.mp3  ("One hundred! Mega dance party!")
   - peel.mp3       ("Let's count back down!")
@@ -80,7 +86,7 @@ def number_to_words(n: int) -> str:
 
 
 def build_manifest() -> list[tuple[str, str]]:
-    """Build the ordered (filename, spoken_text) manifest of 118 audio clips."""
+    """Build the ordered (filename, spoken_text) manifest of 124 audio clips."""
     clips: list[tuple[str, str]] = []
 
     for n in range(1, 101):
@@ -111,6 +117,12 @@ def build_manifest() -> list[tuple[str, str]]:
         clips.append((f"shape_{sides}.mp3", name))
 
     clips.append(("zone_fused.mp3", "Magnetic rod ready!"))
+    clips.append(("smash.mp3", "Smash!"))
+    clips.append(("chop.mp3", "Chop!"))
+    clips.append(("and.mp3", "and"))
+    clips.append(("equal_yes.mp3", "Equal! Both sides are the same!"))
+    clips.append(("left_more.mp3", "Not equal! Left side has more!"))
+    clips.append(("right_more.mp3", "Not equal! Right side has more!"))
     clips.append(("party_10.mp3", "Awesome ten! Dance party!"))
     clips.append(("party_100.mp3", "One hundred! Mega dance party!"))
     clips.append(("peel.mp3", "Let's count back down!"))

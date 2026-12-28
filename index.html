@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Lookie Cubes — a playful magnetic skip-counting toy featuring the Joining Zone, tight polygon morphing, and counting up to 100 with friendly voice playback.">
+  <meta name="description" content="Lookie Cubes — a playful magnetic skip-counting toy featuring the Smashing Zone, tight polygon morphing, Balance Beam, Chopping Tool, and counting up to 100.">
   <meta name="theme-color" content="#dff3ff">
   <title>Lookie Cubes — Magnetic Skip Counting</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='10' width='56' height='44' rx='14' fill='%23ff6b6b' stroke='%239f2929' stroke-width='4'/%3E%3Crect x='10' y='15' width='44' height='10' rx='5' fill='%23ffffff' fill-opacity='0.34'/%3E%3Ccircle cx='23' cy='34' r='9.5' fill='%23fff' stroke='%231e2a44' stroke-width='2.6'/%3E%3Ccircle cx='41' cy='34' r='9.5' fill='%23fff' stroke='%231e2a44' stroke-width='2.6'/%3E%3Ccircle cx='25' cy='35' r='4.6' fill='%230f172a'/%3E%3Ccircle cx='43' cy='35' r='4.6' fill='%230f172a'/%3E%3Ccircle cx='26.5' cy='32.8' r='1.8' fill='%23fff'/%3E%3Ccircle cx='44.5' cy='32.8' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
@@ -487,7 +487,7 @@
     .arena-empty[hidden] { display: none; }
 
     /* =============================================
-       Joining Zone (Single Source of Truth for stepSize)
+       Smashing Zone (Single Source of Truth for stepSize)
        ============================================= */
     .joining-zone {
       background: linear-gradient(180deg, #fffdf5 0%, #fef3c7 100%);
@@ -734,6 +734,262 @@
       100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
     }
 
+    .spark--star {
+      inline-size: 13px;
+      block-size: 13px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      animation: sparkStarFly 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes sparkStarFly {
+      0% { transform: translate(0, 0) rotate(45deg) scale(1.15); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) rotate(225deg) scale(0.12); opacity: 0; }
+    }
+
+    .smash-ring {
+      position: fixed;
+      inline-size: 28px;
+      block-size: 28px;
+      border-radius: 50%;
+      border: 4px solid #f59e0b;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.75);
+      pointer-events: none;
+      z-index: 54;
+      transform: translate(-50%, -50%) scale(0.5);
+      animation: smashRing 0.45s ease-out forwards;
+    }
+
+    @keyframes smashRing {
+      0% { transform: translate(-50%, -50%) scale(0.45); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(4.2); opacity: 0; }
+    }
+
+    .smash-callout {
+      position: fixed;
+      z-index: 58;
+      pointer-events: none;
+      font-weight: 900;
+      font-size: clamp(1.05rem, 2.5vw, 1.45rem);
+      color: #fff7ed;
+      background: linear-gradient(135deg, #f97316, #ef4444);
+      border: 2.5px solid #fef08a;
+      border-radius: 999px;
+      padding: 0.16rem 0.68rem;
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.45);
+      text-shadow: 0 2px 0 rgba(124, 45, 18, 0.45);
+      transform: translate(-50%, -50%) scale(0.5) rotate(-8deg);
+      animation: smashCallout 0.78s var(--spring-fallback) forwards;
+    }
+
+    @keyframes smashCallout {
+      0% { transform: translate(-50%, -40%) scale(0.4) rotate(-14deg); opacity: 0; }
+      22% { transform: translate(-50%, -75%) scale(1.18) rotate(5deg); opacity: 1; }
+      65% { transform: translate(-50%, -105%) scale(1.0) rotate(-3deg); opacity: 1; }
+      100% { transform: translate(-50%, -138%) scale(0.85) rotate(2deg); opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .joining-zone.is-smashing {
+        animation: smashShake 0.3s ease-out;
+        box-shadow: 0 0 0 7px rgba(249, 115, 22, 0.42), var(--shadow-card);
+      }
+    }
+
+    @keyframes smashShake {
+      0% { transform: scale(1) translate(0, 0); }
+      20% { transform: scale(1.035) translate(-4px, -2px) rotate(-1.2deg); }
+      45% { transform: scale(1.02) translate(5px, 2px) rotate(1.1deg); }
+      70% { transform: scale(1.01) translate(-3px, 1px) rotate(-0.6deg); }
+      100% { transform: scale(1) translate(0, 0) rotate(0deg); }
+    }
+
+    /* Arena / Balance mode switcher */
+    .playmode-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 999px;
+      background: #e8f1ff;
+      border: 2px solid #c5dbfa;
+    }
+
+    .playmode-btn {
+      appearance: none;
+      font: inherit;
+      font-weight: 800;
+      font-size: 0.84rem;
+      line-height: 1;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      min-block-size: 34px;
+      padding: 0.32rem 0.72rem;
+      cursor: pointer;
+      background: transparent;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    @media (pointer: coarse) {
+      .playmode-btn { min-block-size: 40px; }
+    }
+
+    .playmode-btn:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .playmode-btn[aria-pressed="true"] {
+      background: #ffffff;
+      color: var(--ink);
+      border-color: var(--accent-blue);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.18);
+    }
+
+    .header-actions-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .rejoin-btn {
+      appearance: none;
+      font: inherit;
+      font-weight: 800;
+      font-size: 0.78rem;
+      line-height: 1;
+      border-radius: 999px;
+      min-block-size: 32px;
+      padding: 0.28rem 0.68rem;
+      cursor: pointer;
+      background: linear-gradient(135deg, #fef08a, #fdba74);
+      color: #7c2d12;
+      border: 2px solid #ea580c;
+      box-shadow: 0 2px 0 rgba(234, 88, 12, 0.25);
+    }
+
+    .rejoin-btn[hidden] { display: none; }
+
+    .rejoin-btn:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Chop button active state */
+    .chop-btn {
+      background: #fff7ed;
+      color: #9a3412;
+      border-color: #fdba74;
+    }
+
+    .chop-btn[aria-pressed="true"] {
+      background: #ea580c;
+      color: #ffffff;
+      border-color: #9a3412;
+      box-shadow: 0 3px 0 #7c2d12;
+    }
+
+    .arena-stage.is-chop-mode {
+      cursor: crosshair;
+    }
+
+    .arena-stage.is-balance-mode {
+      cursor: pointer;
+    }
+
+    /* Compact Balance Beam Controls Bar */
+    .balance-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+      padding: 0.48rem 0.65rem;
+      border-radius: 1.1rem;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid #cfe0f5;
+    }
+
+    .balance-controls[hidden] { display: none; }
+
+    .bal-side {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bal-step-btn {
+      appearance: none;
+      font: inherit;
+      font-weight: 900;
+      font-size: 0.86rem;
+      line-height: 1;
+      min-inline-size: 34px;
+      min-block-size: 34px;
+      border-radius: 999px;
+      border: 2px solid #93c5fd;
+      background: #eff6ff;
+      color: #1e3a8a;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bal-step-btn--right {
+      border-color: #fcd34d;
+      background: #fffbeb;
+      color: #78350f;
+    }
+
+    @media (pointer: coarse) {
+      .bal-step-btn { min-inline-size: 40px; min-block-size: 40px; }
+    }
+
+    .bal-step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .bal-step-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+    .bal-status-pill {
+      font-size: 0.82rem;
+      font-weight: 900;
+      padding: 0.24rem 0.72rem;
+      border-radius: 999px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+
+    .bal-status-pill[data-verdict="equal"] {
+      background: #d1fae5;
+      color: #065f46;
+      border-color: #10b981;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+    }
+
+    .bal-status-pill[data-verdict="left"] {
+      background: #dbeafe;
+      color: #1e3a8a;
+      border-color: #3b82f6;
+    }
+
+    .bal-status-pill[data-verdict="right"] {
+      background: #fef3c7;
+      color: #78350f;
+      border-color: #f59e0b;
+    }
+
     .toolbar-separator {
       inline-size: 2px;
       block-size: 1.55rem;
@@ -880,6 +1136,17 @@
 
       <span role="separator" aria-orientation="vertical" class="toolbar-separator"></span>
 
+      <button type="button" class="tool-btn chop-btn" id="chop-btn" aria-pressed="false" aria-label="Chopping tool" title="Toggle chop tool to split blocks" disabled>
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="6" cy="6" r="3"/>
+          <circle cx="6" cy="18" r="3"/>
+          <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+          <line x1="14.47" y1="14.48" x2="20" y2="20"/>
+          <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+        </svg>
+        <span>Chop</span>
+      </button>
+
       <button type="button" class="tool-btn peel-btn" id="peel-btn" aria-label="Peel blocks down to zero" title="Count back down" disabled>
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 5v14"/>
@@ -918,28 +1185,28 @@
     <div class="phase-banner" id="phase-banner" aria-live="polite"></div>
 
     <div class="workspace-grid">
-      <!-- Side Control Column: Joining Zone sits directly between Chute and Main Arena -->
+      <!-- Side Control Column: Smashing Zone sits directly between Chute and Main Arena -->
       <div class="side-column">
-        <section class="panel joining-zone" id="joining-zone" aria-label="Joining Zone custom rod builder">
+        <section class="panel joining-zone" id="joining-zone" aria-label="Smashing Zone custom rod builder">
           <div class="panel-header">
             <h3 class="panel-title">
-              <span aria-hidden="true">🧲</span>
-              <span>Joining Zone</span>
+              <span aria-hidden="true">💥</span>
+              <span>Smashing Zone</span>
             </h3>
             <span class="zone-badge" id="zone-badge" data-empty="true">Empty</span>
           </div>
 
           <div class="zone-bay" id="zone-bay">
             <p class="zone-placeholder">
-              Drag cubes here to fuse a custom rod, then drag it into the Main Arena!
+              Drag pieces from the Chute here to SMASH them into a multi-block rod!
             </p>
           </div>
 
           <div class="zone-actions">
-            <button type="button" class="zone-btn zone-add-btn" id="zone-add-btn" title="Add 1 cube to Joining Zone">
+            <button type="button" class="zone-btn zone-add-btn" id="zone-add-btn" title="Smash 1 piece into Smashing Zone">
               +1 Cube
             </button>
-            <button type="button" class="zone-btn zone-clear-btn" id="clear-zone-btn" title="Clear Joining Zone">
+            <button type="button" class="zone-btn zone-clear-btn" id="clear-zone-btn" title="Clear Smashing Zone">
               Clear Zone
             </button>
           </div>
@@ -953,18 +1220,25 @@
             </h3>
           </div>
           <div class="chute-mouth" id="chute-mouth"></div>
-          <p class="chute-hint" id="chute-hint">Tap to add 1 to Arena, or drag to Joining Zone!</p>
+          <p class="chute-hint" id="chute-hint">Tap to add 1 to Arena, or drag to Smashing Zone!</p>
         </section>
       </div>
 
-      <!-- Main Arena: Tight Edge-to-Edge Polygons (1-10) & Hundred-Grid (11-100) -->
+      <!-- Main Arena / Balance Beam -->
       <section class="panel arena-panel" id="arena-panel" aria-label="Main play arena">
         <div class="panel-header">
-          <h3 class="panel-title">
-            <span aria-hidden="true">✨</span>
-            <span>Main Arena</span>
-          </h3>
-          <span class="meta-pill" id="arena-mode-label">Ready</span>
+          <div role="group" aria-label="Play mode" class="playmode-switcher">
+            <button type="button" class="playmode-btn" data-playmode="arena" aria-pressed="true">
+              <span aria-hidden="true">✨</span><span>Arena</span>
+            </button>
+            <button type="button" class="playmode-btn" data-playmode="balance" aria-pressed="false">
+              <span aria-hidden="true">⚖️</span><span>Balance</span>
+            </button>
+          </div>
+          <div class="header-actions-inline">
+            <button type="button" class="rejoin-btn" id="rejoin-btn" hidden>💥 Smash Together</button>
+            <span class="meta-pill" id="arena-mode-label">Ready</span>
+          </div>
         </div>
 
         <div class="arena-stage" id="arena-stage">
@@ -972,6 +1246,20 @@
           <div class="arena-empty" id="arena-empty">
             <span>Tap the Chute cube or drop a rod here!</span>
             <span style="font-size:0.84em; opacity:0.85;">Watch 1–10 pack tightly into polygons, then grow to 100!</span>
+          </div>
+        </div>
+
+        <div class="balance-controls" id="balance-controls" hidden>
+          <div class="bal-side">
+            <span id="bal-left-label">Left: 0</span>
+            <button type="button" class="bal-step-btn" id="bal-left-minus" aria-label="Remove 1 from left side">−1</button>
+            <button type="button" class="bal-step-btn" id="bal-left-plus" aria-label="Add 1 to left side">+1</button>
+          </div>
+          <span class="bal-status-pill" id="bal-status-pill" data-verdict="empty">Drop on each side!</span>
+          <div class="bal-side">
+            <span id="bal-right-label">Right: 0</span>
+            <button type="button" class="bal-step-btn bal-step-btn--right" id="bal-right-minus" aria-label="Remove 1 from right side">−1</button>
+            <button type="button" class="bal-step-btn bal-step-btn--right" id="bal-right-plus" aria-label="Add 1 to right side">+1</button>
           </div>
         </div>
       </section>
@@ -1058,7 +1346,7 @@
 
       /* ---------------------------------------------------------------
          Unified Canvas Helper: drawMagneticCube(ctx, opts)
-         Used everywhere: Chute, Joining Zone, Drag Proxy & Main Arena
+         Used everywhere: Chute, Smashing Zone, Drag Proxy & Main Arena
       --------------------------------------------------------------- */
       function roundRectPath(ctx, x, y, w, h, r) {
         const ww = Math.max(0, w);
@@ -1771,6 +2059,102 @@
         };
       }
 
+      /* Split two non-empty chunks side-by-side with clear separation */
+      function computeSplitLayout(leftCount, rightCount, width, height) {
+        const W = Math.max(width, 220);
+        const H = Math.max(height, 220);
+        const splitGap = Math.max(20, Math.min(48, W * 0.08));
+        const edgePad = 8;
+        const halfW = Math.max(84, (W - splitGap - edgePad * 2) / 2);
+        const innerH = Math.max(120, H - 46);
+        const topOffset = 28;
+
+        // Lay each chunk out at a comfortable virtual width (>= 220 so computeLayout never clamps upward),
+        // then scale-to-fit strictly inside its own half-panel with end-cap clearance.
+        const layoutChunk = (count) => computeLayout(count, Math.max(220, halfW), innerH);
+        const leftRaw = layoutChunk(leftCount);
+        const rightRaw = layoutChunk(rightCount);
+
+        const fitScale = (raw) => {
+          const hw = raw.cubeSize * 0.65;
+          const hh = raw.cubeSize * 0.58;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          for (const p of raw.positions) {
+            if (p.x - hw < minX) minX = p.x - hw;
+            if (p.x + hw > maxX) maxX = p.x + hw;
+            if (p.y - hh < minY) minY = p.y - hh;
+            if (p.y + hh > maxY) maxY = p.y + hh;
+          }
+          const rw = Math.max(1, maxX - minX);
+          const rh = Math.max(1, maxY - minY);
+          const sx = Math.max(40, halfW - 6) / rw;
+          const sy = Math.max(40, innerH - 6) / rh;
+          return {
+            minX, maxX, minY, maxY,
+            size: raw.cubeSize * Math.min(1, sx, sy),
+            scale: Math.min(1, sx, sy),
+          };
+        };
+
+        const lf = fitScale(leftRaw);
+        const rf = fitScale(rightRaw);
+        const sharedSize = Math.min(lf.size, rf.size);
+
+        const placeChunk = (raw, fit, targetCenterX) => {
+          const scale = raw.cubeSize > 0 ? Math.min(fit.scale, sharedSize / raw.cubeSize) : 1;
+          const midX = (fit.minX + fit.maxX) / 2;
+          const midY = (fit.minY + fit.maxY) / 2;
+          const targetCenterY = topOffset + innerH / 2;
+          return raw.positions.map((p) => ({
+            x: targetCenterX + (p.x - midX) * scale,
+            y: targetCenterY + (p.y - midY) * scale,
+          }));
+        };
+
+        return {
+          leftPositions: placeChunk(leftRaw, lf, edgePad + halfW / 2),
+          rightPositions: placeChunk(rightRaw, rf, W - edgePad - halfW / 2),
+          cubeSize: sharedSize,
+          dividerX: W / 2,
+          splitGap,
+        };
+      }
+
+      /* Neat tight row layout inside a single Balance Beam weighing tray (up to 50 pieces) */
+      function computePanLayout(count, panW, panH) {
+        if (count <= 0) return { positions: [], cubeSize: 32 };
+        const w = Math.max(72, panW - 14);
+        const h = Math.max(54, panH - 12);
+        let cols = 1;
+        if (count === 1) cols = 1;
+        else if (count <= 4) cols = 2;
+        else if (count <= 9) cols = 3;
+        else if (count <= 16) cols = 4;
+        else if (count <= 25) cols = 5;
+        else if (count <= 36) cols = 6;
+        else cols = 7;
+
+        const rows = Math.ceil(count / cols);
+        const maxSByW = w / (cols * 1.24 + 0.14);
+        const maxSByH = h / (rows * 1.08 + 0.12);
+        const cubeSize = Math.max(12, Math.min(44, maxSByW, maxSByH));
+        const pitchX = cubeSize * 1.22;
+        const pitchY = cubeSize * 1.06;
+
+        const positions = [];
+        for (let i = 0; i < count; i += 1) {
+          const r = Math.floor(i / cols);
+          const c = i % cols;
+          const rowItems = Math.min(cols, count - r * cols);
+          const rowW = (rowItems - 1) * pitchX;
+          positions.push({
+            x: c * pitchX - rowW / 2,
+            y: -r * pitchY - cubeSize * 0.52,
+          });
+        }
+        return { positions, cubeSize };
+      }
+
       /* ---------------------------------------------------------------
          AudioManager: Preloaded MP3 Cache + Web Speech API Fallback
       --------------------------------------------------------------- */
@@ -1799,7 +2183,11 @@
         }
 
         preloadCore() {
-          const keys = ["zone_fused", "party_10", "party_100", "peel", "mode_1"];
+          const keys = [
+            "zone_fused", "smash", "chop", "and",
+            "equal_yes", "left_more", "right_more",
+            "party_10", "party_100", "peel", "mode_1",
+          ];
           for (let s = 3; s <= 10; s += 1) keys.push(`shape_${s}`);
           keys.forEach((k) => this._createEntry(k));
         }
@@ -2017,6 +2405,51 @@
           this._tone(base * 1.25, 0.05, 0.22, "triangle", 0.13);
         }
 
+        _noiseBurst(startOffset, duration, centerFreq = 1400, gainPeak = 0.12) {
+          const ctx = this._ensureCtx();
+          if (!ctx) return;
+          const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+          const buf = ctx.createBuffer(1, length, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < length; i += 1) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = centerFreq;
+          filter.Q.value = 1.1;
+          const gain = ctx.createGain();
+          const t0 = ctx.currentTime + startOffset;
+          gain.gain.setValueAtTime(gainPeak, t0);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(t0);
+        }
+
+        playSmash(size = 2) {
+          const base = this.scale[Math.min(Math.max(size - 1, 0), this.scale.length - 1)];
+          this._sweepTone(170, 48, 0, 0.16, "sine", 0.22);
+          this._noiseBurst(0, 0.11, 1300, 0.16);
+          this._tone(base, 0.03, 0.24, "triangle", 0.14);
+          this._tone(base * 1.5, 0.06, 0.28, "triangle", 0.1);
+        }
+
+        playChop() {
+          this._sweepTone(980, 190, 0, 0.09, "triangle", 0.16);
+          this._noiseBurst(0, 0.08, 2200, 0.14);
+          this._tone(523.25, 0.04, 0.14, "sine", 0.09);
+        }
+
+        playEqual() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+            this._tone(f, i * 0.055, 0.42, "triangle", 0.12)
+          );
+        }
+
         playPeel(idx) {
           const note = this.scale[Math.abs(idx) % this.scale.length];
           this._tone(note * 1.04, 0, 0.14, "sine", 0.1);
@@ -2162,8 +2595,16 @@
           this.width = 400;
           this.height = 360;
           this.layoutMode = "empty";
+          this.playMode = "arena";
           this.theme = "cubes";
           this.dancing = false;
+          this.chopMode = false;
+          this.split = null;
+          this.balance = { left: 0, right: 0 };
+          this.balanceAngle = 0;
+          this.balanceVel = 0;
+          this.balanceDropSide = null;
+          this.balanceEqual = false;
           this.rafId = 0;
           this.time = 0;
           this.pointer = { x: -9999, y: -9999, active: false };
@@ -2198,17 +2639,88 @@
           const r = this.stageEl.getBoundingClientRect();
           this.pointer.x = clientX - r.left;
           this.pointer.y = clientY - r.top;
+          this.pointer.inside =
+            clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
           this.pointer.active = true;
-          if (!this.rafId && this.blocks.length > 0 && !prefersReducedMotion()) {
+          if (!this.rafId && (this.blocks.length > 0 || this.playMode === "balance") && !prefersReducedMotion()) {
             this._renderFrame();
           }
         }
 
+        setPlayMode(nextMode) {
+          this.playMode = nextMode === "balance" ? "balance" : "arena";
+          this.stageEl.classList.toggle("is-balance-mode", this.playMode === "balance");
+          this.stageEl.classList.toggle("is-chop-mode", this.playMode === "arena" && this.chopMode);
+          this.balanceDropSide = null;
+          this.emptyEl.hidden = this.playMode === "balance" || this.blocks.length > 0;
+          this._ensureLoop();
+          this._renderFrame();
+        }
+
+        setChopMode(on) {
+          this.chopMode = Boolean(on);
+          this.stageEl.classList.toggle("is-chop-mode", this.playMode === "arena" && this.chopMode);
+          this._renderFrame();
+        }
+
+        setBalance(left, right) {
+          this.balance.left = left;
+          this.balance.right = right;
+          this.balanceEqual = left > 0 && left === right;
+          if (prefersReducedMotion()) {
+            const diff = right - left;
+            this.balanceAngle = diff === 0 ? 0 : Math.max(-0.28, Math.min(0.28, diff * 0.055));
+            this.balanceVel = 0;
+          }
+          this._ensureLoop();
+          this._renderFrame();
+        }
+
+        setBalanceDropSide(side) {
+          this.balanceDropSide = side;
+          if (!this.rafId && this.playMode === "balance") this._renderFrame();
+        }
+
+        previewSplitAt(localX) {
+          const total = this.blocks.length;
+          if (total < 2) return { leftCount: 0, rightCount: 0 };
+          let rawLeft = 0;
+          for (const b of this.blocks) {
+            if (b.x <= localX) rawLeft += 1;
+          }
+          const leftCount = Math.max(1, Math.min(total - 1, rawLeft));
+          return { leftCount, rightCount: total - leftCount };
+        }
+
+        chopAt(localX) {
+          const total = this.blocks.length;
+          if (total < 2) return null;
+          this.blocks.sort((a, b) => (a.x - b.x) || (a.y - b.y));
+          this.blocks.forEach((b, idx) => {
+            b.num = idx + 1;
+            b.color = ROD_PALETTE[idx % ROD_PALETTE.length];
+          });
+          const { leftCount, rightCount } = this.previewSplitAt(localX);
+          this.split = {
+            leftCount,
+            rightCount,
+            slashX: localX,
+            slashAlpha: prefersReducedMotion() ? 0 : 1,
+          };
+          this.relayout(prefersReducedMotion());
+          return { leftCount, rightCount };
+        }
+
+        clearSplit() {
+          if (!this.split) return false;
+          this.split = null;
+          this.relayout(prefersReducedMotion());
+          return true;
+        }
+
         setTheme(nextTheme) {
           this.theme = VALID_THEMES.includes(nextTheme) ? nextTheme : "cubes";
-          if (this.blocks.length > 0 || this.peeling.length > 0) {
-            this._renderFrame();
-          }
+          this._renderFrame();
         }
 
         setDancing(on) {
@@ -2265,24 +2777,59 @@
         clearAll() {
           this.blocks = [];
           this.peeling = [];
+          this.split = null;
           this.layoutMode = "empty";
           this.dancing = false;
-          this.emptyEl.hidden = false;
-          this.modeLabelEl.textContent = "Ready";
+          this.emptyEl.hidden = this.playMode === "balance";
+          this.modeLabelEl.textContent = this.playMode === "balance" ? "Balance" : "Ready";
           if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = 0; }
-          this.ctx.clearRect(0, 0, this.width, this.height);
+          if (this.playMode === "balance") {
+            this._renderFrame();
+          } else {
+            this.ctx.clearRect(0, 0, this.width, this.height);
+          }
         }
 
         relayout(instant = false) {
           const count = this.blocks.length;
-          this.emptyEl.hidden = count > 0;
+          this.emptyEl.hidden = this.playMode === "balance" || count > 0;
           if (count === 0) {
+            this.split = null;
             this.layoutMode = "empty";
-            this.modeLabelEl.textContent = "Ready";
+            this.modeLabelEl.textContent = this.playMode === "balance" ? "Balance" : "Ready";
             this._ensureLoop();
             return;
           }
 
+          if (this.split && this.split.leftCount + this.split.rightCount === count) {
+            const splitLayout = computeSplitLayout(this.split.leftCount, this.split.rightCount, this.width, this.height);
+            this.layoutMode = "split";
+            for (let i = 0; i < this.split.leftCount; i += 1) {
+              const b = this.blocks[i];
+              const pt = splitLayout.leftPositions[i];
+              b.tx = pt.x;
+              b.ty = pt.y;
+              b.tSize = splitLayout.cubeSize;
+            }
+            for (let i = 0; i < this.split.rightCount; i += 1) {
+              const b = this.blocks[this.split.leftCount + i];
+              const pt = splitLayout.rightPositions[i];
+              b.tx = pt.x;
+              b.ty = pt.y;
+              b.tSize = splitLayout.cubeSize;
+            }
+            if (instant) {
+              for (const b of this.blocks) {
+                b.x = b.tx; b.y = b.ty; b.vx = 0; b.vy = 0; b.size = b.tSize;
+              }
+            }
+            this.modeLabelEl.textContent = `${this.split.leftCount} | ${this.split.rightCount}`;
+            if (instant) this._renderFrame();
+            else this._ensureLoop();
+            return;
+          }
+
+          this.split = null;
           const layout = computeLayout(count, this.width, this.height);
           this.layoutMode = layout.mode;
           for (let i = 0; i < count; i += 1) {
@@ -2392,19 +2939,228 @@
           ctx.restore();
         }
 
+        _drawChunkBacking(ctx, subset, fill, stroke, label) {
+          if (!subset.length) return;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxS = 0;
+          for (const blk of subset) {
+            if (blk.x < minX) minX = blk.x;
+            if (blk.x > maxX) maxX = blk.x;
+            if (blk.y < minY) minY = blk.y;
+            if (blk.y > maxY) maxY = blk.y;
+            if (blk.size > maxS) maxS = blk.size;
+          }
+          const padX = maxS * 0.72;
+          const padY = maxS * 0.62;
+          roundRectPath(ctx, minX - padX, minY - padY, (maxX - minX) + padX * 2, (maxY - minY) + padY * 2, Math.min(20, padY * 0.68));
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+
+          const pillW = 36;
+          const pillH = 24;
+          const px = (minX + maxX) / 2 - pillW / 2;
+          const py = Math.max(4, minY - padY - pillH - 4);
+          roundRectPath(ctx, px, py, pillW, pillH, 12);
+          ctx.fillStyle = stroke;
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `900 13px ${getComputedStyle(document.documentElement).getPropertyValue("--font-toy") || "system-ui"}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, px + pillW / 2, py + pillH / 2 + 0.5);
+        }
+
+        _renderBalance(ctx) {
+          const W = this.width;
+          const H = this.height;
+          ctx.clearRect(0, 0, W, H);
+
+          const leftCount = this.balance.left;
+          const rightCount = this.balance.right;
+          const isEqual = leftCount > 0 && leftCount === rightCount;
+          const angle = this.balanceAngle;
+          const pivotX = W / 2;
+          const pivotY = Math.min(H * 0.74, H - 72);
+          const beamHalf = Math.min(W * 0.30, 210);
+          const panW = Math.min(W * 0.38, Math.max(110, beamHalf * 1.24));
+          const panH = Math.max(92, pivotY - 82);
+
+          if (this.balanceDropSide === "left" || this.balanceDropSide === "right") {
+            ctx.save();
+            const isLeft = this.balanceDropSide === "left";
+            roundRectPath(ctx, isLeft ? 8 : W / 2 + 4, 8, W / 2 - 12, H - 16, 18);
+            ctx.fillStyle = isLeft ? "rgba(59, 130, 246, 0.12)" : "rgba(245, 158, 11, 0.14)";
+            ctx.fill();
+            ctx.setLineDash([8, 6]);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = isLeft ? "rgba(37, 99, 235, 0.5)" : "rgba(217, 119, 6, 0.5)";
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const baseW = Math.min(92, W * 0.22);
+          const baseH = Math.min(54, H - pivotY - 10);
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pivotX, pivotY);
+          ctx.lineTo(pivotX - baseW / 2, pivotY + baseH);
+          ctx.lineTo(pivotX + baseW / 2, pivotY + baseH);
+          ctx.closePath();
+          const fGrad = ctx.createLinearGradient(0, pivotY, 0, pivotY + baseH);
+          fGrad.addColorStop(0, "#64748b");
+          fGrad.addColorStop(1, "#334155");
+          ctx.fillStyle = fGrad;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineJoin = "round";
+          ctx.stroke();
+          roundRectPath(ctx, pivotX - baseW * 0.72, pivotY + baseH - 4, baseW * 1.44, 12, 6);
+          ctx.fillStyle = "#1e293b";
+          ctx.fill();
+          ctx.restore();
+
+          const lx = pivotX - beamHalf * Math.cos(angle);
+          const ly = pivotY - beamHalf * Math.sin(angle);
+          const rx = pivotX + beamHalf * Math.cos(angle);
+          const ry = pivotY + beamHalf * Math.sin(angle);
+
+          ctx.save();
+          ctx.translate(pivotX, pivotY);
+          ctx.rotate(angle);
+          roundRectPath(ctx, -beamHalf - 8, -9, (beamHalf + 8) * 2, 18, 9);
+          const bGrad = ctx.createLinearGradient(0, -9, 0, 9);
+          bGrad.addColorStop(0, isEqual ? "#34d399" : "#fbbf24");
+          bGrad.addColorStop(1, isEqual ? "#059669" : "#d97706");
+          ctx.fillStyle = bGrad;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = isEqual ? "#065f46" : "#92400e";
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(pivotX, pivotY, 12, 0, Math.PI * 2);
+          ctx.fillStyle = "#fef08a";
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#78350f";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(pivotX, pivotY, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#92400e";
+          ctx.fill();
+
+          const drawPan = (px, py, count, side) => {
+            const isLeft = side === "left";
+            ctx.save();
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px, py - 18);
+            ctx.stroke();
+
+            const plateY = py - 22;
+            roundRectPath(ctx, px - panW / 2, plateY, panW, 13, 6.5);
+            ctx.fillStyle = isLeft ? "#93c5fd" : "#fde68a";
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = isLeft ? "#1d4ed8" : "#b45309";
+            ctx.stroke();
+
+            const pillTxt = String(count);
+            ctx.font = `900 13px ${getComputedStyle(document.documentElement).getPropertyValue("--font-toy") || "system-ui"}`;
+            const pw = Math.max(30, ctx.measureText(pillTxt).width + 14);
+            roundRectPath(ctx, px - pw / 2, py + 12, pw, 22, 11);
+            ctx.fillStyle = isLeft ? "#2563eb" : "#d97706";
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(pillTxt, px, py + 23.5);
+            ctx.restore();
+
+            if (count > 0) {
+              const panLayout = computePanLayout(count, panW, panH);
+              const reduce = prefersReducedMotion();
+              for (let i = 0; i < count; i += 1) {
+                const pt = panLayout.positions[i];
+                let danceY = 0;
+                let danceRot = 0;
+                if (isEqual && !reduce) {
+                  const ph = this.time * 0.011 + (i % 6) * 0.6;
+                  danceY = -Math.abs(Math.sin(ph)) * 5;
+                  danceRot = Math.sin(ph) * 0.08;
+                }
+                const colorIdx = (isLeft ? i : i + 3) % ROD_PALETTE.length;
+                drawCounterPiece(ctx, {
+                  theme: this.theme,
+                  variant: colorIdx,
+                  x: px + pt.x,
+                  y: plateY + pt.y + danceY,
+                  size: panLayout.cubeSize,
+                  count: 1,
+                  color: ROD_PALETTE[colorIdx],
+                  rotation: danceRot,
+                  dancing: isEqual,
+                  showBadge: false,
+                });
+              }
+            }
+          };
+
+          drawPan(lx, ly, leftCount, "left");
+          drawPan(rx, ry, rightCount, "right");
+
+          const symbol = leftCount === 0 && rightCount === 0 ? "?" : leftCount === rightCount ? "=" : leftCount > rightCount ? ">" : "<";
+          ctx.save();
+          if (isEqual) {
+            ctx.shadowColor = "rgba(16, 185, 129, 0.65)";
+            ctx.shadowBlur = 16;
+          }
+          ctx.beginPath();
+          ctx.arc(pivotX, 34, 22, 0, Math.PI * 2);
+          ctx.fillStyle = isEqual ? "#10b981" : leftCount === 0 && rightCount === 0 ? "#cbd5e1" : leftCount > rightCount ? "#2563eb" : "#d97706";
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `900 24px ${getComputedStyle(document.documentElement).getPropertyValue("--font-toy") || "system-ui"}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(symbol, pivotX, 35);
+        }
+
         _renderFrame() {
           const ctx = this.ctx;
+          if (this.playMode === "balance") {
+            this._renderBalance(ctx);
+            return;
+          }
+
           ctx.clearRect(0, 0, this.width, this.height);
 
-          // Layer 1: Subtle translucent polygon / row backing ALWAYS behind cubes
-          this._drawBacking(ctx, this.blocks);
+          if (this.split && this.split.leftCount + this.split.rightCount === this.blocks.length) {
+            const leftSet = this.blocks.slice(0, this.split.leftCount);
+            const rightSet = this.blocks.slice(this.split.leftCount);
+            this._drawChunkBacking(ctx, leftSet, "rgba(56, 189, 248, 0.22)", "#2563eb", String(this.split.leftCount));
+            this._drawChunkBacking(ctx, rightSet, "rgba(251, 191, 36, 0.24)", "#d97706", String(this.split.rightCount));
+          } else {
+            this._drawBacking(ctx, this.blocks);
+          }
 
           const count = this.blocks.length;
           const reduce = prefersReducedMotion();
           const drawOrder = [];
           const highlighted = [];
           for (const b of this.blocks) {
-            if (b.num % 10 === 0) highlighted.push(b);
+            if (b.num % 10 === 0 && !this.split) highlighted.push(b);
             else drawOrder.push(b);
           }
 
@@ -2431,7 +3187,7 @@
               }
             }
 
-            const isTenth = b.num % 10 === 0;
+            const isTenth = b.num % 10 === 0 && !this.split;
             drawCounterPiece(ctx, {
               theme: this.theme,
               variant: b.num - 1,
@@ -2451,11 +3207,9 @@
             });
           };
 
-          // Layer 2: Unified magnetic pieces (10th milestone pieces drawn on top)
           for (const b of drawOrder) renderBlock(b);
           for (const b of highlighted) renderBlock(b);
 
-          // Layer 3: Peeling-off pieces
           for (const p of this.peeling) {
             drawCounterPiece(ctx, {
               theme: this.theme,
@@ -2470,11 +3224,81 @@
               alpha: p.alpha,
             });
           }
+
+          if (this.split && this.split.slashAlpha > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = this.split.slashAlpha;
+            ctx.strokeStyle = "#fef08a";
+            ctx.lineWidth = 10 * this.split.slashAlpha;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(this.width / 2, 16);
+            ctx.lineTo(this.width / 2, this.height - 16);
+            ctx.stroke();
+            ctx.strokeStyle = "#ea580c";
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (this.chopMode && count >= 2 && this.pointer.inside) {
+            const cx = Math.max(18, Math.min(this.width - 18, this.pointer.x));
+            const preview = this.previewSplitAt(cx);
+            ctx.save();
+            ctx.setLineDash([8, 6]);
+            ctx.strokeStyle = "#ea580c";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx, 12);
+            ctx.lineTo(cx, this.height - 12);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const pText = `${preview.leftCount}  |  ${preview.rightCount}`;
+            ctx.font = `900 13px ${getComputedStyle(document.documentElement).getPropertyValue("--font-toy") || "system-ui"}`;
+            const pw = ctx.measureText(pText).width + 20;
+            const px = Math.max(6, Math.min(this.width - pw - 6, cx - pw / 2));
+            roundRectPath(ctx, px, 8, pw, 26, 13);
+            ctx.fillStyle = "#ea580c";
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#fef08a";
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(pText, px + pw / 2, 21.5);
+            ctx.restore();
+          }
         }
 
         stepFrame(ts) {
           this.time = ts;
-          let active = this.dancing && !prefersReducedMotion();
+          let active = (this.dancing || (this.playMode === "balance" && this.balanceEqual)) && !prefersReducedMotion();
+
+          if (this.playMode === "balance") {
+            const diff = this.balance.right - this.balance.left;
+            const target = diff === 0 ? 0 : Math.max(-0.28, Math.min(0.28, diff * 0.055));
+            if (prefersReducedMotion()) {
+              this.balanceAngle = target;
+              this.balanceVel = 0;
+            } else {
+              const force = (target - this.balanceAngle) * 0.14;
+              this.balanceVel = (this.balanceVel + force) * 0.78;
+              this.balanceAngle += this.balanceVel;
+              if (Math.abs(target - this.balanceAngle) > 0.002 || Math.abs(this.balanceVel) > 0.002) {
+                active = true;
+              } else {
+                this.balanceAngle = target;
+                this.balanceVel = 0;
+              }
+            }
+            this._renderFrame();
+            if (active) this.rafId = requestAnimationFrame(this.stepFrame);
+            else this.rafId = 0;
+            return;
+          }
+
           const stiffness = 0.2;
           const damping = 0.72;
 
@@ -2504,6 +3328,11 @@
             }
           }
 
+          if (this.split && this.split.slashAlpha > 0) {
+            this.split.slashAlpha = Math.max(0, this.split.slashAlpha - 0.055);
+            if (this.split.slashAlpha > 0) active = true;
+          }
+
           for (let i = this.peeling.length - 1; i >= 0; i -= 1) {
             const p = this.peeling[i];
             p.x += p.vx;
@@ -2523,10 +3352,13 @@
 
       /* ---------------------------------------------------------------
          DOM References & App State
-         Joining Zone is the single source of truth for stepSize.
+         Smashing Zone is the single source of truth for stepSize.
       --------------------------------------------------------------- */
       const toolbar = document.getElementById("main-toolbar");
       const themeButtons = Array.from(document.querySelectorAll(".theme-btn"));
+      const playmodeButtons = Array.from(document.querySelectorAll(".playmode-btn"));
+      const chopBtn = document.getElementById("chop-btn");
+      const rejoinBtn = document.getElementById("rejoin-btn");
       const peelBtn = document.getElementById("peel-btn");
       const resetBtn = document.getElementById("reset-btn");
       const soundBtn = document.getElementById("sound-btn");
@@ -2537,6 +3369,7 @@
 
       const readoutMain = document.getElementById("readout-main");
       const readoutNum = document.getElementById("readout-num");
+      const readoutDash = readoutMain.querySelector(".readout-dash");
       const readoutWord = document.getElementById("readout-word");
       const readoutDot = document.getElementById("readout-dot");
       const readoutShape = document.getElementById("readout-shape");
@@ -2545,14 +3378,27 @@
       const phaseBanner = document.getElementById("phase-banner");
 
       const arenaPanel = document.getElementById("arena-panel");
+      const arenaStageEl = document.getElementById("arena-stage");
       const joiningZone = document.getElementById("joining-zone");
       const zoneBadge = document.getElementById("zone-badge");
       const zoneBay = document.getElementById("zone-bay");
       const zoneAddBtn = document.getElementById("zone-add-btn");
       const clearZoneBtn = document.getElementById("clear-zone-btn");
 
+      const balanceControls = document.getElementById("balance-controls");
+      const balLeftLabel = document.getElementById("bal-left-label");
+      const balRightLabel = document.getElementById("bal-right-label");
+      const balLeftMinus = document.getElementById("bal-left-minus");
+      const balLeftPlus = document.getElementById("bal-left-plus");
+      const balRightMinus = document.getElementById("bal-right-minus");
+      const balRightPlus = document.getElementById("bal-right-plus");
+      const balStatusPill = document.getElementById("bal-status-pill");
+
       const chuteMouth = document.getElementById("chute-mouth");
       const chuteHint = document.getElementById("chute-hint");
+
+      const MAX_PAN = 50;
+      const SMASH_WORDS = ["SMASH!", "POW!", "BAM!", "ZAP!", "KA-BOOM!"];
 
       const audio = new AudioManager();
       const sfx = new SfxEngine();
@@ -2566,10 +3412,13 @@
 
       const state = {
         theme: "cubes",
+        playMode: "arena", // 'arena' | 'balance'
+        chopMode: false,
         stepSize: 1,
         total: 0,
         zoneCount: 0,
         zoneDeployed: false,
+        balance: { left: 0, right: 0 },
         phase: "idle", // 'idle' | 'party' | 'finale' | 'peeling' | 'done'
         muted: false,
         sessionToken: 0,
@@ -2590,21 +3439,52 @@
       /* ---------------------------------------------------------------
          Spark FX
       --------------------------------------------------------------- */
-      function emitSparks(point, color) {
+      function emitSparks(point, color, count = 9, starRatio = 0) {
         if (prefersReducedMotion()) return;
-        for (let i = 0; i < 9; i += 1) {
-          const angle = (Math.PI * 2 * i) / 9 + (Math.random() - 0.5) * 0.4;
-          const dist = 26 + Math.random() * 30;
+        for (let i = 0; i < count; i += 1) {
+          const isStar = Math.random() < starRatio;
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+          const dist = (isStar ? 42 : 26) + Math.random() * (isStar ? 56 : 30);
           const spark = document.createElement("span");
-          spark.className = "spark";
-          spark.style.left = `${point.x - 4}px`;
-          spark.style.top = `${point.y - 4}px`;
-          spark.style.background = i % 2 === 0 ? "#ffd43b" : color;
+          spark.className = isStar ? "spark spark--star" : "spark";
+          spark.style.left = `${point.x - (isStar ? 6 : 4)}px`;
+          spark.style.top = `${point.y - (isStar ? 6 : 4)}px`;
+          const palette = ["#fef08a", "#fb923c", "#facc15", "#ffffff", color];
+          spark.style.background = palette[i % palette.length];
           spark.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
           spark.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
           document.body.appendChild(spark);
           spark.addEventListener("animationend", () => spark.remove(), { once: true });
-          setTimeout(() => spark.remove(), 500);
+          setTimeout(() => spark.remove(), 620);
+        }
+      }
+
+      function emitSmashFX(point, color, shakeEl = joiningZone) {
+        if (prefersReducedMotion()) return;
+        emitSparks(point, color, 24, 0.45);
+
+        const ring = document.createElement("span");
+        ring.className = "smash-ring";
+        ring.style.left = `${point.x}px`;
+        ring.style.top = `${point.y}px`;
+        document.body.appendChild(ring);
+        ring.addEventListener("animationend", () => ring.remove(), { once: true });
+        setTimeout(() => ring.remove(), 520);
+
+        const callout = document.createElement("span");
+        callout.className = "smash-callout";
+        callout.textContent = SMASH_WORDS[Math.floor(Math.random() * SMASH_WORDS.length)];
+        callout.style.left = `${point.x}px`;
+        callout.style.top = `${point.y - 16}px`;
+        document.body.appendChild(callout);
+        callout.addEventListener("animationend", () => callout.remove(), { once: true });
+        setTimeout(() => callout.remove(), 840);
+
+        if (shakeEl) {
+          shakeEl.classList.remove("is-smashing");
+          void shakeEl.offsetWidth;
+          shakeEl.classList.add("is-smashing");
+          setTimeout(() => shakeEl.classList.remove("is-smashing"), 340);
         }
       }
 
@@ -2618,25 +3498,89 @@
       }
 
       function updateReadout(pop = false, overrideWord = null) {
-        readoutNum.textContent = String(state.total);
-        if (overrideWord !== null) {
-          readoutWord.textContent = overrideWord;
-        } else if (state.total > 0) {
-          readoutWord.textContent = numberToWords(state.total).toUpperCase();
+        if (state.playMode === "balance") {
+          const { left, right } = state.balance;
+          const cmp = left === right ? "=" : left > right ? ">" : "<";
+          readoutNum.textContent = `${left} ${cmp} ${right}`;
+          readoutDash.hidden = true;
+          readoutDot.hidden = true;
+          readoutShape.hidden = false;
+
+          if (left === 0 && right === 0) {
+            readoutWord.textContent = "";
+            readoutShape.textContent = "READY TO BALANCE!";
+            balStatusPill.textContent = "Drop on each side!";
+            balStatusPill.dataset.verdict = "empty";
+          } else if (left === right) {
+            readoutWord.textContent = "";
+            readoutShape.textContent = "EQUAL!";
+            balStatusPill.textContent = "= EQUAL!";
+            balStatusPill.dataset.verdict = "equal";
+          } else if (left > right) {
+            readoutWord.textContent = "";
+            readoutShape.textContent = "LEFT HAS MORE";
+            balStatusPill.textContent = "> LEFT MORE";
+            balStatusPill.dataset.verdict = "left";
+          } else {
+            readoutWord.textContent = "";
+            readoutShape.textContent = "RIGHT HAS MORE";
+            balStatusPill.textContent = "< RIGHT MORE";
+            balStatusPill.dataset.verdict = "right";
+          }
+
+          balLeftLabel.textContent = `Left: ${left}`;
+          balRightLabel.textContent = `Right: ${right}`;
+          balLeftMinus.disabled = left <= 0;
+          balLeftPlus.disabled = left >= MAX_PAN;
+          balRightMinus.disabled = right <= 0;
+          balRightPlus.disabled = right >= MAX_PAN;
+          blockCounter.textContent = `${left + right} on beam`;
+          pipEls.forEach((pip, idx) => pip.classList.toggle("is-filled", idx < Math.floor((left + right) / 10)));
+          peelBtn.disabled = true;
+          chopBtn.disabled = true;
+          chopBtn.setAttribute("aria-pressed", "false");
+          rejoinBtn.hidden = true;
+          balanceControls.hidden = false;
         } else {
-          readoutWord.textContent = state.lastWord;
+          balanceControls.hidden = true;
+          readoutDash.hidden = false;
+          if (arena.split) {
+            const { leftCount, rightCount } = arena.split;
+            readoutNum.textContent = `${leftCount} + ${rightCount} = ${state.total}`;
+            readoutDash.hidden = true;
+            readoutWord.textContent = "";
+            readoutDot.hidden = true;
+            readoutShape.hidden = false;
+            readoutShape.textContent = "CHOPPED!";
+            rejoinBtn.hidden = false;
+          } else {
+            rejoinBtn.hidden = true;
+            readoutNum.textContent = String(state.total);
+            if (overrideWord !== null) {
+              readoutWord.textContent = overrideWord;
+            } else if (state.total > 0) {
+              readoutWord.textContent = numberToWords(state.total).toUpperCase();
+            } else {
+              readoutWord.textContent = state.lastWord;
+            }
+            const shapeTag = getShapeTag(state.total);
+            readoutDot.hidden = !shapeTag;
+            readoutShape.hidden = !shapeTag;
+            readoutShape.textContent = shapeTag;
+          }
+
+          blockCounter.textContent = `${state.total} of ${MAX_BLOCKS} blocks`;
+          const tensReached = Math.floor(state.total / 10);
+          pipEls.forEach((pip, idx) => pip.classList.toggle("is-filled", idx < tensReached));
+          peelBtn.disabled = state.total === 0 || state.phase !== "idle";
+          const canChop = state.total >= 2 && state.phase === "idle";
+          chopBtn.disabled = !canChop;
+          if (!canChop && state.chopMode) {
+            state.chopMode = false;
+            arena.setChopMode(false);
+          }
+          chopBtn.setAttribute("aria-pressed", String(state.chopMode));
         }
-
-        const shapeTag = getShapeTag(state.total);
-        readoutDot.hidden = !shapeTag;
-        readoutShape.hidden = !shapeTag;
-        readoutShape.textContent = shapeTag;
-
-        blockCounter.textContent = `${state.total} of ${MAX_BLOCKS} blocks`;
-        const tensReached = Math.floor(state.total / 10);
-        pipEls.forEach((pip, idx) => pip.classList.toggle("is-filled", idx < tensReached));
-
-        peelBtn.disabled = state.total === 0 || state.phase !== "idle";
 
         if (pop && !prefersReducedMotion()) {
           readoutMain.classList.remove("pop");
@@ -2659,7 +3603,7 @@
           zoneBadge.dataset.empty = "true";
           const p = document.createElement("p");
           p.className = "zone-placeholder";
-          p.textContent = "Drag cubes from the Chute here to fuse a multi-block rod!";
+          p.textContent = "Drag pieces from the Chute here to SMASH them into a multi-block rod!";
           zoneBay.appendChild(p);
           clearZoneBtn.disabled = true;
           zoneAddBtn.disabled = state.phase !== "idle";
@@ -2675,7 +3619,7 @@
         btn.type = "button";
         btn.className = "rod-btn";
         btn.id = "zone-rod-btn";
-        btn.setAttribute("aria-label", `Pull fused rod of ${state.zoneCount} into Main Arena`);
+        btn.setAttribute("aria-label", `Pull smashed rod of ${state.zoneCount} into ${state.playMode === "balance" ? "Balance Beam" : "Main Arena"}`);
 
         const bayW = Math.max(210, zoneBay.clientWidth || 240);
         const canvas = createRodCanvas({
@@ -2694,10 +3638,12 @@
         const tag = document.createElement("span");
         if (state.zoneCount === 1) {
           tag.className = "zone-placeholder";
-          tag.textContent = "Drag more from Chute to fuse, or pull to Arena (+1)!";
+          tag.textContent = "Smash another from Chute, or pull to add +1!";
         } else {
           tag.className = "zone-active-tag";
-          tag.textContent = `Pull to Arena to add +${state.zoneCount}!`;
+          tag.textContent = state.playMode === "balance"
+            ? `SMASHED! Drag onto a scale pan (+${state.zoneCount})!`
+            : `SMASHED! Pull to Arena to add +${state.zoneCount}!`;
         }
         zoneBay.appendChild(tag);
       }
@@ -2734,7 +3680,7 @@
         btn.type = "button";
         btn.className = "rod-btn";
         btn.id = "chute-rod-btn";
-        btn.setAttribute("aria-label", "Add 1 block to Main Arena or drag to Joining Zone");
+        btn.setAttribute("aria-label", `Add 1 block to ${state.playMode === "balance" ? "Balance Beam" : "Main Arena"} or drag to Smashing Zone`);
 
         const mouthW = Math.max(210, chuteMouth.clientWidth || 240);
         const color = ROD_PALETTE[state.total % ROD_PALETTE.length];
@@ -2751,7 +3697,9 @@
         attachDraggableRod(btn, { source: "chute", getCount: () => 1 });
         chuteMouth.appendChild(btn);
 
-        chuteHint.textContent = "Tap to add 1 to Arena, or drag to Joining Zone!";
+        chuteHint.textContent = state.playMode === "balance"
+          ? "Drag onto Left or Right pan, or to Smashing Zone!"
+          : "Tap to add 1 to Arena, or drag to Smashing Zone!";
       }
 
       /* ---------------------------------------------------------------
@@ -2777,6 +3725,7 @@
           if (proxy) { proxy.remove(); proxy = null; }
           arenaPanel.classList.remove("is-drop-candidate", "is-magnetized");
           joiningZone.classList.remove("is-drop-candidate", "is-magnetized");
+          arena.setBalanceDropSide(null);
         };
 
         btn.addEventListener("pointerdown", (e) => {
@@ -2822,9 +3771,16 @@
           }
 
           const overZone = source === "chute" && hitRect(e.clientX, e.clientY, joiningZone.getBoundingClientRect(), 18);
-          const overArena = hitRect(e.clientX, e.clientY, arenaPanel.getBoundingClientRect(), 18);
+          const arenaRect = arenaPanel.getBoundingClientRect();
+          const overArena = hitRect(e.clientX, e.clientY, arenaRect, 18);
           joiningZone.classList.toggle("is-magnetized", overZone);
           arenaPanel.classList.toggle("is-magnetized", !overZone && overArena);
+          if (state.playMode === "balance" && !overZone && overArena) {
+            const sr = arenaStageEl.getBoundingClientRect();
+            arena.setBalanceDropSide(e.clientX < sr.left + sr.width / 2 ? "left" : "right");
+          } else {
+            arena.setBalanceDropSide(null);
+          }
         });
 
         const endPointer = (e, cancelled) => {
@@ -2834,6 +3790,8 @@
           const originPt = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
           const overZone = source === "chute" && hitRect(e.clientX, e.clientY, joiningZone.getBoundingClientRect(), 18);
           const overArena = hitRect(e.clientX, e.clientY, arenaPanel.getBoundingClientRect(), 18);
+          const sr = arenaStageEl.getBoundingClientRect();
+          const dropSide = e.clientX < sr.left + sr.width / 2 ? "left" : "right";
           const dropPt = { x: e.clientX, y: e.clientY };
 
           try { btn.releasePointerCapture(pointerId); } catch { /* ignore */ }
@@ -2844,9 +3802,23 @@
 
           if (source === "chute") {
             if (dist >= 12 && overZone) addToJoiningZone(getCount(), dropPt);
-            else if (dist < 14 || overArena) addBlocksToArena(getCount(), dist >= 12 ? dropPt : originPt);
+            else if (dist < 14 || overArena) {
+              if (state.playMode === "balance") {
+                const targetSide = dist < 14 ? (state.balance.left <= state.balance.right ? "left" : "right") : dropSide;
+                addToBalance(targetSide, getCount(), dist >= 12 ? dropPt : null);
+              } else {
+                addBlocksToArena(getCount(), dist >= 12 ? dropPt : originPt);
+              }
+            }
           } else if (source === "zone") {
-            if (dist < 14 || overArena) deployZoneRod(dist >= 12 ? dropPt : originPt);
+            if (dist < 14 || overArena) {
+              if (state.playMode === "balance") {
+                const targetSide = dist < 14 ? (state.balance.left <= state.balance.right ? "left" : "right") : dropSide;
+                addToBalance(targetSide, getCount(), dist >= 12 ? dropPt : null);
+              } else {
+                deployZoneRod(dist >= 12 ? dropPt : originPt);
+              }
+            }
           }
         };
 
@@ -2874,7 +3846,7 @@
       }
 
       /* ---------------------------------------------------------------
-         Joining Zone Actions (Single Source of Truth for stepSize)
+         Smashing Zone Actions (Sparks, Shockwave & Comic Excitement!)
       --------------------------------------------------------------- */
       function addToJoiningZone(amount, sparkPt = null) {
         if (state.phase !== "idle") return;
@@ -2882,18 +3854,23 @@
         state.zoneCount = Math.min(MAX_ZONE, prev + amount);
         state.zoneDeployed = false;
 
-        if (sparkPt) {
-          emitSparks(sparkPt, ROD_PALETTE[Math.max(0, state.zoneCount - 1) % ROD_PALETTE.length].bg);
-        }
+        const bayRect = zoneBay.getBoundingClientRect();
+        const fxPt = sparkPt || { x: bayRect.left + bayRect.width / 2, y: bayRect.top + bayRect.height / 2 };
+        const color = ROD_PALETTE[Math.max(0, state.zoneCount - 1) % ROD_PALETTE.length].bg;
 
         renderJoiningZone();
         if (state.zoneCount >= 2 && state.zoneCount !== prev) {
-          sfx.playFuse(state.zoneCount);
-          audio.playVoice("zone_fused", "Magnetic rod ready!");
+          emitSmashFX(fxPt, color, joiningZone);
+          sfx.playSmash(state.zoneCount);
+          audio.playSequence([
+            { key: "smash", text: "Smash!" },
+            { key: `num_${state.zoneCount}`, text: numberToWords(state.zoneCount) },
+          ]);
         } else {
+          emitSparks(fxPt, color, 12, 0.25);
           sfx.playSnap(state.zoneCount - 1, state.theme);
         }
-        toolbarStatus.textContent = `Joining Zone rod size is now ${state.zoneCount}`;
+        toolbarStatus.textContent = `Smashing Zone rod size is now ${state.zoneCount}`;
       }
 
       function deployZoneRod(originPt) {
@@ -2915,8 +3892,118 @@
         renderChute();
         sfx.playModeSwitch();
         audio.playVoice("mode_1", "Count by ones!");
-        toolbarStatus.textContent = "Joining Zone cleared, step size reset to 1";
+        toolbarStatus.textContent = "Smashing Zone cleared, step size reset to 1";
       }
+
+      /* ---------------------------------------------------------------
+         Balance Beam Actions & Equality Feedback
+      --------------------------------------------------------------- */
+      function addToBalance(side, delta, sparkPt = null) {
+        const next = Math.max(0, Math.min(MAX_PAN, state.balance[side] + delta));
+        if (next === state.balance[side]) return;
+        state.balance[side] = next;
+        arena.setBalance(state.balance.left, state.balance.right);
+        updateReadout(true);
+
+        const { left, right } = state.balance;
+        if (sparkPt) {
+          emitSparks(sparkPt, side === "left" ? "#3b82f6" : "#f59e0b", 12, 0.3);
+        }
+
+        if (left > 0 && left === right) {
+          confetti.burst(85);
+          sfx.playEqual();
+          audio.playVoice("equal_yes", "Equal! Both sides are the same!");
+        } else if (left > 0 && right > 0) {
+          sfx.playSnap(Math.max(left, right) % 10, state.theme);
+          if (left > right) audio.playVoice("left_more", "Not equal! Left side has more!");
+          else audio.playVoice("right_more", "Not equal! Right side has more!");
+        } else {
+          const activeCount = Math.max(left, right);
+          sfx.playSnap(activeCount % 10, state.theme);
+          if (activeCount > 0) audio.playVoice(`num_${activeCount}`, numberToWords(activeCount));
+        }
+      }
+
+      balLeftMinus.addEventListener("click", () => addToBalance("left", -1));
+      balLeftPlus.addEventListener("click", () => addToBalance("left", 1));
+      balRightMinus.addEventListener("click", () => addToBalance("right", -1));
+      balRightPlus.addEventListener("click", () => addToBalance("right", 1));
+
+      /* ---------------------------------------------------------------
+         Arena / Balance Mode Switch & Chopping Tool Click Handler
+      --------------------------------------------------------------- */
+      function setPlayMode(nextMode) {
+        state.playMode = nextMode === "balance" ? "balance" : "arena";
+        if (state.playMode === "balance") {
+          state.chopMode = false;
+          arena.setChopMode(false);
+        }
+        playmodeButtons.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.playmode === state.playMode));
+        });
+        arena.setPlayMode(state.playMode);
+        arena.setBalance(state.balance.left, state.balance.right);
+        updateReadout(false);
+        renderChute();
+        renderJoiningZone();
+        sfx.playModeSwitch();
+        toolbarStatus.textContent = state.playMode === "balance" ? "Balance Beam mode" : "Main Arena mode";
+      }
+
+      playmodeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => setPlayMode(btn.dataset.playmode));
+      });
+
+      chopBtn.addEventListener("click", () => {
+        if (state.playMode !== "arena" || state.total < 2 || state.phase !== "idle") return;
+        state.chopMode = !state.chopMode;
+        arena.setChopMode(state.chopMode);
+        updateReadout(false);
+        sfx.playModeSwitch();
+        toolbarStatus.textContent = state.chopMode ? "Chop tool active — click blocks to split" : "Chop tool off";
+      });
+
+      rejoinBtn.addEventListener("click", () => {
+        if (!arena.split) return;
+        arena.clearSplit();
+        const r = arenaStageEl.getBoundingClientRect();
+        emitSmashFX({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, "#38bdf8", arenaPanel);
+        sfx.playSmash(Math.min(10, state.total));
+        audio.playSequence([
+          { key: "smash", text: "Smash!" },
+          { key: `num_${state.total}`, text: numberToWords(state.total) },
+        ]);
+        updateReadout(true);
+      });
+
+      arenaStageEl.addEventListener("pointerdown", (e) => {
+        if (state.phase !== "idle") return;
+        const r = arenaStageEl.getBoundingClientRect();
+        const localX = e.clientX - r.left;
+
+        if (state.playMode === "balance") {
+          const side = localX < r.width / 2 ? "left" : "right";
+          addToBalance(side, 1, { x: e.clientX, y: e.clientY });
+          return;
+        }
+
+        if (state.chopMode && state.total >= 2) {
+          const result = arena.chopAt(localX);
+          if (result) {
+            emitSparks({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, "#f97316", 18, 0.5);
+            sfx.playChop();
+            updateReadout(true);
+            audio.playSequence([
+              { key: "chop", text: "Chop!" },
+              { key: `num_${result.leftCount}`, text: numberToWords(result.leftCount) },
+              { key: "and", text: "and" },
+              { key: `num_${result.rightCount}`, text: numberToWords(result.rightCount) },
+            ]);
+            toolbarStatus.textContent = `Chopped into ${result.leftCount} and ${result.rightCount}`;
+          }
+        }
+      });
 
       zoneAddBtn.addEventListener("click", () => {
         const r = zoneBay.getBoundingClientRect();
@@ -2936,6 +4023,7 @@
         state.total += added;
         state.lastWord = numberToWords(state.total).toUpperCase();
 
+        arena.clearSplit();
         arena.addBlocks(added, originPt);
         if (originPt) emitSparks(originPt, ROD_PALETTE[(state.total - 1) % ROD_PALETTE.length].bg);
 
@@ -3100,18 +4188,27 @@
 
       resetBtn.addEventListener("click", () => {
         state.sessionToken += 1;
-        state.total = 0;
-        state.phase = "idle";
-        state.lastWord = "READY!";
         audio.stopAll();
         confetti.clear();
-        arena.clearAll();
         setPhaseBanner("", "");
-        updateReadout(false, "READY!");
+        if (state.playMode === "balance") {
+          state.balance = { left: 0, right: 0 };
+          arena.setBalance(0, 0);
+          updateReadout(false);
+          toolbarStatus.textContent = "Balance Beam reset to 0 = 0";
+        } else {
+          state.total = 0;
+          state.chopMode = false;
+          state.phase = "idle";
+          state.lastWord = "READY!";
+          arena.setChopMode(false);
+          arena.clearAll();
+          updateReadout(false, "READY!");
+          toolbarStatus.textContent = "Main Arena reset to 0";
+        }
         renderChute();
         renderJoiningZone();
         sfx.playModeSwitch();
-        toolbarStatus.textContent = "Main Arena reset to 0";
       });
 
       soundBtn.addEventListener("click", () => {
@@ -3167,17 +4264,24 @@
       window.__LOOKIE_CUBES__ = {
         getState: () => ({
           theme: state.theme,
+          playMode: state.playMode,
+          chopMode: state.chopMode,
           stepSize: state.stepSize,
           total: state.total,
           zoneCount: state.zoneCount,
           zoneDeployed: state.zoneDeployed,
+          balance: { ...state.balance },
+          split: arena.split ? { leftCount: arena.split.leftCount, rightCount: arena.split.rightCount } : null,
           phase: state.phase,
           muted: state.muted,
         }),
         computeLayout,
+        computeSplitLayout,
+        computePanLayout,
         drawCounterPiece,
         drawMagneticCube,
         setTheme,
+        setPlayMode,
         getCachedAudioKeys: () => Array.from(audio.cache.keys()),
       };
     })();
