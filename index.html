@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Lookie Cubes — a playful magnetic skip-counting toy featuring the Smashing Zone, tight polygon morphing, Balance Beam, Chopping Tool, and counting up to 100.">
   <meta name="theme-color" content="#dff3ff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Lookie Cubes">
   <title>Lookie Cubes — Magnetic Skip Counting</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='10' width='56' height='44' rx='14' fill='%23ff6b6b' stroke='%239f2929' stroke-width='4'/%3E%3Crect x='10' y='15' width='44' height='10' rx='5' fill='%23ffffff' fill-opacity='0.34'/%3E%3Ccircle cx='23' cy='34' r='9.5' fill='%23fff' stroke='%231e2a44' stroke-width='2.6'/%3E%3Ccircle cx='41' cy='34' r='9.5' fill='%23fff' stroke='%231e2a44' stroke-width='2.6'/%3E%3Ccircle cx='25' cy='35' r='4.6' fill='%230f172a'/%3E%3Ccircle cx='43' cy='35' r='4.6' fill='%230f172a'/%3E%3Ccircle cx='26.5' cy='32.8' r='1.8' fill='%23fff'/%3E%3Ccircle cx='44.5' cy='32.8' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -1055,6 +1061,79 @@
       color: var(--ink);
     }
 
+    .install-btn {
+      background: #eff6ff;
+      color: #1e40af;
+      border-color: #60a5fa;
+      box-shadow: 0 3px 0 rgba(37, 99, 235, 0.2);
+    }
+
+    .install-btn[hidden] { display: none; }
+
+    @media (hover: hover) {
+      .install-btn:hover:not(:disabled) {
+        background: #dbeafe;
+        border-color: var(--accent-blue);
+      }
+    }
+
+    .ios-install-dialog {
+      border: 3px solid var(--border-soft);
+      border-radius: 1.5rem;
+      padding: 1.35rem 1.45rem;
+      max-inline-size: min(92vw, 380px);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 20px 48px rgba(30, 42, 68, 0.22);
+      text-align: center;
+    }
+
+    .ios-install-dialog[open] {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(30, 42, 68, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .ios-install-dialog h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .ios-install-dialog p {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      text-wrap: pretty;
+    }
+
+    .ios-share-icon {
+      display: inline-flex;
+      vertical-align: middle;
+      color: var(--accent-blue);
+      margin-inline: 0.12rem;
+    }
+
+    .ios-install-dialog form {
+      margin: 0.25rem 0 0;
+    }
+
     @media (forced-colors: active) {
       .tool-btn, .zone-btn, .theme-btn {
         border: 2px solid ButtonText;
@@ -1176,6 +1255,15 @@
         </svg>
         <span id="sound-label">On</span>
       </button>
+
+      <button type="button" class="tool-btn install-btn" id="install-btn" aria-label="Install Game" title="Install Game" hidden>
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"/>
+          <path d="m7 10 5 5 5-5"/>
+          <path d="M5 20h14"/>
+        </svg>
+        <span>Install Game</span>
+      </button>
     </div>
   </header>
 
@@ -1265,6 +1353,24 @@
       </section>
     </div>
   </main>
+
+  <dialog id="ios-install-dialog" class="ios-install-dialog" closedby="any" aria-labelledby="ios-install-title">
+    <h1 id="ios-install-title">Install Lookie Cubes</h1>
+    <p>
+      To install this game on your iPhone/iPad: tap the Share button
+      <span class="ios-share-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/>
+          <path d="m7 9 5-5 5 5"/>
+          <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+        </svg>
+      </span>
+      in Safari, then choose &lsquo;Add to Home Screen&rsquo;.
+    </p>
+    <form method="dialog">
+      <button type="submit" class="tool-btn install-btn" autofocus>Got it</button>
+    </form>
+  </dialog>
 
   <script>
     (() => {
@@ -4234,12 +4340,15 @@
       );
 
       if (!("focusGroup" in HTMLElement.prototype)) {
-        const items = Array.from(toolbar.querySelectorAll("button"));
-        items.forEach((b, i) => { b.tabIndex = i === 0 ? 0 : -1; });
+        const getVisibleItems = () => Array.from(toolbar.querySelectorAll("button")).filter((b) => !b.hidden);
+        const initialItems = getVisibleItems();
+        initialItems.forEach((b, i) => { b.tabIndex = i === 0 ? 0 : -1; });
         toolbar.addEventListener("focusin", ({ target }) => {
+          const items = getVisibleItems();
           if (items.includes(target)) items.forEach((b) => { b.tabIndex = b === target ? 0 : -1; });
         });
         toolbar.addEventListener("keydown", (e) => {
+          const items = getVisibleItems();
           const idx = items.indexOf(document.activeElement);
           if (idx === -1) return;
           const rtl = getComputedStyle(toolbar).direction === "rtl";
@@ -4249,6 +4358,125 @@
           else if (e.key === "Home") next = 0;
           else if (e.key === "End") next = items.length - 1;
           if (next !== -1) { e.preventDefault(); items[next].focus(); }
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         PWA Service Worker Registration & Install Game Button
+      --------------------------------------------------------------- */
+      const installBtn = document.getElementById("install-btn");
+      const iosInstallDialog = document.getElementById("ios-install-dialog");
+      let deferredInstallPrompt = null;
+
+      const isStandaloneMode = () =>
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true;
+
+      const isIosSafari = () => {
+        const ua = window.navigator.userAgent || "";
+        const isIosDevice =
+          /iPhone|iPad|iPod/i.test(ua) ||
+          (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+        const isSafariBrowser = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+        return isIosDevice && isSafariBrowser;
+      };
+
+      const hideInstallBtn = () => {
+        if (installBtn) {
+          installBtn.hidden = true;
+          installBtn.tabIndex = -1;
+        }
+      };
+
+      const showInstallBtn = () => {
+        if (installBtn && !isStandaloneMode()) {
+          installBtn.hidden = false;
+          if (!("focusGroup" in HTMLElement.prototype)) installBtn.tabIndex = -1;
+        }
+      };
+
+      // Safari light-dismiss fallback when <dialog closedby> is unsupported
+      if (iosInstallDialog && !("closedBy" in HTMLDialogElement.prototype)) {
+        const isOutsideDialog = (e, dialog) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        iosInstallDialog.addEventListener("pointerdown", (e) => {
+          pressedOutside = isOutsideDialog(e, iosInstallDialog);
+        });
+        iosInstallDialog.addEventListener("pointerup", (e) => {
+          if (pressedOutside && isOutsideDialog(e, iosInstallDialog)) {
+            iosInstallDialog.close();
+          }
+        });
+      }
+
+      if (iosInstallDialog) {
+        iosInstallDialog.addEventListener("close", () => {
+          iosInstallDialog.returnValue = "";
+        });
+      }
+
+      if (installBtn) {
+        if (isStandaloneMode()) {
+          hideInstallBtn();
+        } else if (isIosSafari()) {
+          showInstallBtn();
+        }
+
+        installBtn.addEventListener("click", async () => {
+          if (isStandaloneMode()) {
+            hideInstallBtn();
+            return;
+          }
+          if (deferredInstallPrompt) {
+            const promptEvent = deferredInstallPrompt;
+            deferredInstallPrompt = null;
+            promptEvent.prompt();
+            try {
+              const choice = await promptEvent.userChoice;
+              if (choice && choice.outcome === "accepted") {
+                hideInstallBtn();
+              } else {
+                // Chromium requires a fresh beforeinstallprompt event to re-prompt
+                hideInstallBtn();
+              }
+            } catch {
+              hideInstallBtn();
+            }
+          } else if (isIosSafari() && iosInstallDialog && typeof iosInstallDialog.showModal === "function") {
+            iosInstallDialog.showModal();
+          }
+        });
+      }
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        if (isStandaloneMode()) {
+          deferredInstallPrompt = null;
+          hideInstallBtn();
+          return;
+        }
+        deferredInstallPrompt = event;
+        showInstallBtn();
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        hideInstallBtn();
+      });
+
+      if (
+        "serviceWorker" in navigator &&
+        (window.location.protocol === "https:" ||
+          window.location.hostname === "localhost" ||
+          window.location.hostname === "127.0.0.1")
+      ) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+            // Silently ignore registration errors in unsupported/private contexts
+          });
         });
       }
 
